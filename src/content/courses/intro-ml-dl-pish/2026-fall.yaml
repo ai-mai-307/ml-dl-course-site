@@ -65,3 +65,20 @@ modules:
         role: guide
         doc: guides/jupyter-python
         label: Jupyter · Colab и VS Code
+
+  - title: Основы нейронных сетей
+    label: Лекция №3
+    published: true
+    resources:
+      - type: doc
+        role: theory
+        doc: textbook/dl/neural-network-foundations
+        label: Конспект
+      - type: doc
+        role: assignment
+        doc: courses/intro-ml-dl-pish/2026-fall/assignments/hw-02
+        label: Домашнее задание №2
+      - type: doc
+        role: guide
+        doc: guides/jupyter-python
+        label: Jupyter · Colab и VS Code

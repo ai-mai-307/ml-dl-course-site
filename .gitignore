@@ -214,3 +214,7 @@ npm-debug.log*
 
 # Personal Obsidian vault settings (templates are versioned separately).
 /src/content/.obsidian/
+
+# Source archives for PISH homework 3.
+/PISH_HW03.zip
+/NEU-DET.zip

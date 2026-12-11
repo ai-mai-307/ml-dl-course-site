@@ -82,3 +82,11 @@ modules:
         role: guide
         doc: guides/jupyter-python
         label: Jupyter · Colab и VS Code
+
+  - title: Обнаружение дефектов металлических поверхностей
+    label: Практикум
+    resources:
+      - type: doc
+        role: assignment
+        doc: courses/intro-ml-dl-pish/2026-fall/assignments/hw-03
+        label: Домашнее задание №3

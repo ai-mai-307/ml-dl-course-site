@@ -35,9 +35,7 @@ sidebar:
 Авторы NEU-DET — Kechen Song и Yunhui Yan (Northeastern University). В курсе датасет используется в образовательных некоммерческих целях. [Официальная страница и рекомендуемые ссылки для цитирования](https://faculty.neu.edu.cn/songkc/en/zdylm/263265/list/).
 
 - <a href="/ml-dl-course-site/downloads/intro-ml-dl-pish/2026-fall/hw-03/hw-03.ipynb" download>Скачать стартовый ноутбук</a>
-
-> [!NOTE]
-> Подготовленный архив NEU-DET в формате YOLO с фиксированным разбиением на train, validation и test выдаёт преподаватель.
+- <a href="/ml-dl-course-site/downloads/intro-ml-dl-pish/2026-fall/hw-03/neu-det-yolo.zip" download>Скачать готовый датасет NEU-DET в формате YOLO (27,2 МБ)</a>
 
 Распакуйте архив датасета и используйте входящий в него файл `data.yaml`. Самостоятельно конвертировать разметку или изменять разбиение не нужно.
 

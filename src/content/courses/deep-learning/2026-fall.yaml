@@ -107,3 +107,8 @@ modules:
         role: slides
         label: Презентация
         href: https://docs.google.com/presentation/d/199q-F6Vf8yyFI87gdO3PFYT9r5s8TrcAGVXnR9R_OLM/edit?usp=sharing
+
+      - type: doc
+        role: assignment
+        doc: courses/deep-learning/2026-fall/assignments/hw-04
+        label: Домашнее задание №4

@@ -83,9 +83,17 @@ modules:
         doc: guides/jupyter-python
         label: Jupyter · Colab и VS Code
 
-  - title: Обнаружение дефектов металлических поверхностей
-    label: Практикум
+  - title: Обработка изображений
+    label: Лекция №3
     resources:
+      - type: doc
+        role: theory
+        doc: textbook/dl/computer-vision
+        label: Конспект · Обработка последовательных данных и текста
+      - type: link
+        role: slides
+        label: Презентация
+        href: https://docs.google.com/presentation/d/1vouMrIzvqie9A86E5Akr6FFW7GycT5D0y6856Yo3zx4/edit?usp=sharing
       - type: doc
         role: assignment
         doc: courses/intro-ml-dl-pish/2026-fall/assignments/hw-03
@@ -99,6 +107,11 @@ modules:
         doc: textbook/dl/sequences-and-text
         label: Конспект · Обработка последовательных данных и текста
 
+      - type: link
+        role: slides
+        label: Презентация
+        href: https://docs.google.com/presentation/d/199q-F6Vf8yyFI87gdO3PFYT9r5s8TrcAGVXnR9R_OLM/edit?usp=sharing
+
   - title: Большие языковые модели
     label: Лекция №5
     resources:
@@ -107,10 +120,11 @@ modules:
         doc: textbook/dl/large-language-models
         label: Конспект · Большие языковые модели
 
-  - title: Маршрутизация обращений с помощью языковой модели
-    label: Практическое задание №4
-    description: К лекциям №4 «Обработка текста» и №5 «Большие языковые модели».
-    resources:
+      - type: link
+        role: slides
+        label: Презентация
+        href: https://docs.google.com/presentation/d/19DqvYiSfPFR3aLuFLVExMtvmddS935a2pB3zB26d2F8/edit?usp=sharing
+
       - type: doc
         role: assignment
         doc: courses/intro-ml-dl-pish/2026-fall/assignments/hw-04

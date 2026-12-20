@@ -90,3 +90,28 @@ modules:
         role: assignment
         doc: courses/intro-ml-dl-pish/2026-fall/assignments/hw-03
         label: Домашнее задание №3
+
+  - title: Обработка текста
+    label: Лекция №4
+    resources:
+      - type: doc
+        role: theory
+        doc: textbook/dl/sequences-and-text
+        label: Конспект · Обработка последовательных данных и текста
+
+  - title: Большие языковые модели
+    label: Лекция №5
+    resources:
+      - type: doc
+        role: theory
+        doc: textbook/dl/large-language-models
+        label: Конспект · Большие языковые модели
+
+  - title: Маршрутизация обращений с помощью языковой модели
+    label: Практическое задание №4
+    description: К лекциям №4 «Обработка текста» и №5 «Большие языковые модели».
+    resources:
+      - type: doc
+        role: assignment
+        doc: courses/intro-ml-dl-pish/2026-fall/assignments/hw-04
+        label: Домашнее задание №4

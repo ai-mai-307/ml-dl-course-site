@@ -1,0 +1,152 @@
+---
+import Search from '@astrojs/starlight/components/Search.astro';
+import ThemeSelect from '@astrojs/starlight/components/ThemeSelect.astro';
+import Glyph from './CourseIcon.astro';
+import { navigation } from '../utils/navigation';
+
+const { sidebar, toc, siteTitle, siteTitleHref } = Astro.locals.starlightRoute;
+const { links, scope } = navigation(Astro.url.pathname, import.meta.env.BASE_URL);
+---
+
+<div class="site-bar" data-scope={scope}>
+  <button class="sl-menu-button" popovertarget="starlight__sidebar" aria-controls="starlight__sidebar" aria-label="Меню сайта">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 4v16"/></svg>
+  </button>
+  {sidebar.length > 0 && <button class="panel-toggle" data-panel="left" aria-label="Меню раздела" title="Меню раздела" aria-controls="starlight__sidebar">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 4v16"/></svg>
+  </button>}
+  <a class="site-title" href={siteTitleHref} aria-label={siteTitle} translate="no">
+    <Glyph name="theory" />
+    <span class="full">{siteTitle}</span>
+    <span class="medium">Машинное и глубокое обучение</span>
+    <span class="short">ML / DL</span>
+  </a>
+  <nav class="site-sections" aria-label="Основная навигация">
+    {links.map(link => <a href={link.href} aria-current={link.active ? 'true' : undefined}>{link.title}</a>)}
+  </nav>
+  <div class="site-tools">
+    <Search />
+    <div title={Astro.locals.t('themeSelect.accessibleLabel')}><ThemeSelect /></div>
+    {toc && <button class="panel-toggle" data-panel="right" aria-label="Оглавление" title="Оглавление" aria-controls="desktop-toc">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11"/></svg>
+    </button>}
+  </div>
+</div>
+
+<script is:inline>
+  // Apply desktop preferences before the browser lays out the page body.
+  (() => {
+    const bar = document.currentScript.previousElementSibling;
+    const root = document.documentElement;
+    const scope = bar.dataset.scope;
+    for (const button of bar.querySelectorAll('[data-panel]')) {
+      const side = button.dataset.panel;
+      const key = 'course-site:' + scope + ':' + side;
+      function set(open) {
+        root.toggleAttribute('data-hide-' + side, !open);
+        button.setAttribute('aria-expanded', String(open));
+      }
+      let saved;
+      try { saved = localStorage.getItem(key); } catch {}
+      set(saved == null ? side === 'left' || scope !== 'course' : saved === 'true');
+      button.addEventListener('click', () => {
+        set(button.getAttribute('aria-expanded') !== 'true');
+        try { localStorage.setItem(key, button.getAttribute('aria-expanded')); } catch {}
+      });
+    }
+  })();
+</script>
+
+<style is:global>
+  .site-bar, .site-title, .site-tools, .site-sections, .site-sections a {
+    display: flex;
+    align-items: center;
+  }
+  .site-bar { height: 100%; gap: 15px; padding: 0 22px 0 15px; }
+  .site-bar a { text-decoration: none; white-space: nowrap; }
+  .site-title {
+    min-width: 0;
+    gap: 9px;
+    color: var(--sl-color-text-accent);
+    font: 700 1.125rem/1.18 var(--sl-font);
+    letter-spacing: -.023em;
+  }
+  .site-title span { overflow: hidden; text-overflow: ellipsis; }
+  .site-title svg { width: 25px; height: 25px; flex: none; }
+  .site-title :is(.short, .medium) { display: none; }
+  .site-sections { height: 100%; gap: clamp(16px, 1.9vw, 38px); margin-left: auto; }
+  .site-sections a { height: 100%; font-size: .9375rem; color: var(--sl-color-white); }
+  .site-sections a:hover { box-shadow: inset 0 -3px var(--design-rule); }
+  .site-sections a[aria-current] {
+    color: var(--sl-color-text-accent);
+    font-weight: 700;
+    box-shadow: inset 0 -3px currentColor;
+  }
+  .site-tools { gap: 4px; padding-left: 14px; margin-left: 7px; border-left: 1px solid var(--design-rule); }
+  .site-bar :is(.panel-toggle, .sl-menu-button, starlight-theme-select label, [data-open-modal]) {
+    justify-content: center;
+    align-items: center;
+    border-radius: 6px;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--sl-color-white);
+    cursor: pointer;
+    font-size: 1.25rem;
+  }
+  .panel-toggle, .sl-menu-button { display: none; }
+  :is(.panel-toggle, .sl-menu-button) svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+  .site-bar :is(.panel-toggle, .sl-menu-button, starlight-theme-select label, [data-open-modal]):is(:hover, [aria-expanded=true]) {
+    background: var(--design-table-head-bg);
+  }
+  .site-tools starlight-theme-select select { position: absolute; inset: 0; width: 100%; margin: 0; padding: 0; opacity: 0; }
+  .site-tools starlight-theme-select label:focus-within { outline: 2px solid currentColor; }
+  .site-tools starlight-theme-select .label-icon { inset-inline-start: 8px; font-size: 20px; }
+  .site-tools starlight-theme-select .caret { display: none; }
+  @media (width < 1500px) {
+    .site-tools [data-open-modal] :is(span, kbd) { display: none; }
+  }
+  @media (min-width: 1500px) {
+    .site-bar button[data-open-modal] {
+      width: 180px;
+      padding-inline: 10px;
+      font-size: .9375rem;
+      border: 1px solid var(--design-rule);
+    }
+  }
+  @media (max-width: 1210px) {
+    .site-bar { gap: 12px; }
+    .site-title .full { display: none; }
+    .site-title .medium { display: inline; }
+    .site-sections { gap: 15px; }
+    .site-tools { margin-left: 0; }
+  }
+  @media (920px < width <= 1070px), (max-width: 550px) {
+    .site-title .medium { display: none; }
+    .site-title .short { display: inline; }
+  }
+  @media (max-width: 920px) {
+    .site-bar { padding: 0 12px; gap: 9px; }
+    .site-title { font-size: 1.0625rem; }
+    .sl-menu-button { display: flex; }
+    .site-sections { display: none; }
+    .site-tools { margin-left: auto; padding: 0; border: 0; }
+  }
+  @media (max-width: 550px) {
+    .site-title svg { width: 22px; height: 22px; }
+  }
+  @media screen and (width > 920px) {
+    [data-panel=left][aria-expanded] { display: flex; }
+  }
+  @media screen and (min-width: 72rem) {
+    [data-panel=right][aria-expanded] { display: flex; }
+    [data-hide-right] .right-sidebar-container { display: none; }
+    [data-hide-right] .main-pane { width: 100%; --sl-content-margin-inline: auto; }
+  }
+  @media print {
+    .site-tools, .site-sections, .sl-menu-button { display: none; }
+  }
+</style>

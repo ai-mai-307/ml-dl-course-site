@@ -1,0 +1,112 @@
+---
+const local = Astro.locals.starlightRoute.sidebar.length > 0;
+---
+
+<div class="page" data-local={local || undefined}>
+  <header class="header"><slot name="header" /></header>
+  <nav id="starlight__sidebar" class="sidebar-pane print:hidden" aria-label="Навигация по сайту" popover="auto">
+    <slot name="sidebar" />
+  </nav>
+  <div class="main-frame"><slot /></div>
+</div>
+
+<script>
+  const pane = document.getElementById('starlight__sidebar')!;
+  const button = document.querySelector<HTMLButtonElement>('.sl-menu-button')!;
+  const mobile = matchMedia('(max-width: 920px)');
+  const toc = document.querySelector('.right-sidebar-container');
+  if (toc) toc.id = 'desktop-toc';
+  const contents = document.querySelector<HTMLDetailsElement>('#starlight__mobile-toc');
+  const main = document.querySelector<HTMLElement>('.main-frame')!;
+  const skip = document.querySelector<HTMLElement>('.sl-skip-link');
+
+  function updateMenu(event?: Event) {
+    const open = pane.matches(':popover-open');
+    button.ariaExpanded = String(open);
+    main.inert = open;
+    if (skip) skip.inert = open;
+    if (open) {
+      if (contents) contents.open = false;
+      pane.querySelector('a')?.focus({ preventScroll: true });
+    } else if (event && mobile.matches && (document.activeElement === document.body || pane.contains(document.activeElement))) {
+      button.focus({ preventScroll: true });
+    }
+  }
+  function closeMenu() {
+    if (pane.matches(':popover-open')) pane.hidePopover();
+  }
+  function layout() {
+    closeMenu();
+    pane.popover = mobile.matches ? 'auto' : null;
+    updateMenu();
+  }
+  layout();
+  pane.addEventListener('toggle', updateMenu);
+  mobile.addEventListener('change', layout);
+  pane.addEventListener('click', event => {
+    if (event.target instanceof Element && event.target.closest('a')) closeMenu();
+  });
+  document.querySelector('site-search dialog')?.addEventListener('beforetoggle', closeMenu);
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+    if (pane.matches(':popover-open')) {
+      closeMenu();
+      button.focus();
+    } else if (contents?.open) {
+      contents.open = false;
+      contents.querySelector('summary')?.focus();
+    }
+  }, true);
+  // A restored disclosure may have been closed before visiting this chapter.
+  for (const group of pane.querySelectorAll('details:has([aria-current=page])')) {
+    group.setAttribute('open', '');
+  }
+</script>
+
+<style is:global>
+  :root { --sl-nav-height: 67px; --sl-sidebar-width: 274px; }
+  .page { min-height: 100vh; --sl-content-inline-start: 0rem; }
+  .page > header {
+    position: fixed;
+    z-index: var(--sl-z-index-navbar);
+    inset: 0 0 auto;
+    height: var(--sl-nav-height);
+    border-bottom: 1px solid var(--design-rule);
+    background: var(--sl-color-bg-nav);
+  }
+  .main-frame {
+    padding-top: calc(var(--sl-nav-height) + var(--sl-mobile-toc-height));
+    padding-inline-start: var(--sl-content-inline-start, 0);
+  }
+  .content-panel .sl-container { margin-inline: var(--sl-content-margin-inline, auto); }
+  .sidebar-pane {
+    position: fixed;
+    inset: var(--sl-nav-height) auto 0 0;
+    width: var(--sl-sidebar-width);
+    height: auto;
+    margin: 0;
+    padding: 24px 13px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    background: var(--sl-color-bg-sidebar);
+    color: var(--sl-color-white);
+    border: 0;
+    border-right: 1px solid var(--design-rule);
+    z-index: var(--sl-z-index-menu);
+  }
+  @media (min-width: 1500px) {
+    :root { --sl-sidebar-width: 288px; }
+  }
+  @media screen and (width > 920px) {
+    .sidebar-pane { display: block; }
+    :root:not([data-hide-left]) .page[data-local] { --sl-content-inline-start: var(--sl-sidebar-width); }
+    [data-hide-left] .sidebar-pane, .page:not([data-local]) .sidebar-pane { display: none; }
+  }
+  @media (max-width: 920px) {
+    :root { --sl-nav-height: 57px; }
+    .sidebar-pane { width: min(315px, 89vw); padding-block: 14px; }
+    .sidebar-pane::backdrop { top: var(--sl-nav-height); background: rgb(38 24 16 / 22%); }
+    body:has(.sidebar-pane:popover-open) { overflow: hidden; }
+  }
+</style>

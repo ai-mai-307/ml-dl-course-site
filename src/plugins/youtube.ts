@@ -37,7 +37,7 @@ export function youtubePreviews(base: string) {
       if (paragraph?.type !== 'paragraph') return;
       const first = paragraph.children[0];
       if (first?.type !== 'text') return;
-      const marker = /^\[!YOUTUBE\](?:[ \t]+|(?=\n|$))/i.exec(first.value);
+      const marker = /^\[!YOUTUBE\](?:[ \t]+|(?=\r?\n|$))/i.exec(first.value);
       if (!marker || (first.position && context.source[first.position.start.offset!] === '\\')) return;
       const { title, body } = splitHeader(paragraph.children, marker[0].length);
       const content = node.children.slice(1);

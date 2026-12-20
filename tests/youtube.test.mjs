@@ -85,3 +85,8 @@ test('the transform also compiles in MDX without requiring it for ordinary autho
   const result = await mdxToJs('> [!YOUTUBE]\n> https://youtu.be/' + id, options);
   assert.match(result.code, /youtube-preview/);
 });
+
+test('a titleless YouTube marker supports Windows line endings', async () => {
+  const html = await render('> [!YOUTUBE]\r\n> [Видео](https://youtu.be/' + id + ')');
+  assert.equal(elements(html, 'youtube-preview').length, 1);
+});

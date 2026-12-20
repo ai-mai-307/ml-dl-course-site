@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { courseUrl, resolveCourse, roleLabels, pageRoleLabels, termLabel } from '../src/utils/courses.ts';
+import { catalogTerms, courseUrl, documentSources, materialHref, resolveCourse, roleLabels, pageRoleLabels, termLabel } from '../src/utils/courses.ts';
 
 const reference = (id, role = 'theory', label) => ({ type: 'doc', role, doc: { collection: 'docs', id }, label });
 const module = (title, resources = [], options = {}) => ({ title, resources, published: true, ...options });
@@ -10,6 +10,19 @@ const course = (modules, pages = []) => ({ id: 'ml/2026-fall', collection: 'cour
 } });
 const document = (id, draft = false) => ({ id, collection: 'docs', data: { title: 'Заголовок документа', draft }, body: 'CANONICAL_BODY_NOT_FOR_COURSE_PAGE' });
 const base = '/ml-dl-course-site/';
+
+test('return labels count visible rows while URLs preserve manifest positions and fragments', () => {
+  const doc = reference('textbook/shared');
+  const entry = course([module('First'), module('Hidden', [doc], { published: false }), module('Last', [doc, doc])]);
+  assert.deepEqual(documentSources([entry], doc.doc.id, base), [{
+    course: 'ml', term: '2026-fall', module: '3',
+    href: base + 'courses/ml/2026-fall/#module-3', label: 'К теме 02 курса «Пример»',
+  }]);
+  const item = { ...doc, href: base + 'textbook/shared/?mode=read#chapter' };
+  assert.equal(materialHref(item, entry.data, 3), base + 'textbook/shared/?mode=read&course=ml&term=2026-fall&module=3#chapter');
+  assert.equal(materialHref({ ...item, role: 'slides' }, entry.data, 3), item.href);
+  assert.equal(materialHref({ ...item, type: 'link' }, entry.data, 3), item.href);
+});
 
 test('one module resolves several textbook pages without copying their bodies', async () => {
   const received = [];
@@ -104,4 +117,18 @@ test('document index IDs, URL prefixes, empty courses, and term labels', async (
   const empty = await resolveCourse(course([]), async () => undefined, base);
   assert.deepEqual(empty.modules, []);
   assert.deepEqual(empty.pages, []);
+});
+
+test('catalog groups terms by season and opens current or single terms', () => {
+  const entry = (termId, status) => ({ data: { termId, status } });
+  const archived = entry('2025-winter', 'archived');
+  assert.equal(catalogTerms([archived])[0].open, true);
+  const terms = catalogTerms([
+    archived, entry('2026-spring', 'completed'), entry('2026-fall', 'upcoming'),
+    entry('2026-summer', 'active'), entry('2026-summer', 'completed'), entry('2026-winter', 'archived'),
+  ]);
+  assert.deepEqual(terms.map(({ termId, open, entries }) => [termId, open, entries.length]), [
+    ['2026-winter', false, 1], ['2026-fall', true, 1], ['2026-summer', true, 2],
+    ['2026-spring', false, 1], ['2025-winter', false, 1],
+  ]);
 });

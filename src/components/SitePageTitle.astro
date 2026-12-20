@@ -1,0 +1,66 @@
+---
+import PageTitle from '@astrojs/starlight/components/PageTitle.astro';
+import { getCollection } from 'astro:content';
+import { courseTitle, courseUrl, documentSources } from '../utils/courses';
+import { isVisible } from '../utils/publishing';
+
+const { entry } = Astro.locals.starlightRoute;
+const base = import.meta.env.BASE_URL;
+const assignment = entry.data.contentKind === 'assignment';
+const shared = /^(textbook|guides)\//.test(entry.id);
+const courses = shared || assignment
+  ? await getCollection('courses', course => isVisible(course, import.meta.env.DEV) &&
+      (!assignment || course.id === entry.data.courseId + '/' + entry.data.termId))
+  : [];
+const sources = documentSources(courses, entry.id, base);
+const parent = assignment && courses[0];
+const fallback = parent && (sources.length === 1 ? sources[0] : {
+  href: courseUrl(parent, base), label: `К программе курса «${courseTitle(parent)}»`,
+});
+---
+
+{(sources.length > 0 || fallback) && (
+  <div class="course-origin" data-pagefind-ignore data-sources={JSON.stringify(sources)} hidden={!fallback}>
+    <a href={fallback ? fallback.href : undefined}>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+        <path d="M20 12H4m7-7-7 7 7 7" />
+      </svg>
+      <span>{fallback && fallback.label}</span>
+    </a>
+    <script is:inline>
+      (() => {
+        const container = document.currentScript.parentElement;
+        const params = new URLSearchParams(location.search);
+        const source = JSON.parse(container.dataset.sources).find(item =>
+          ['course', 'term', 'module'].every(key => params.getAll(key).length === 1 && params.get(key) === item[key])
+        );
+        if (!source) return;
+        container.querySelector('a').href = source.href;
+        container.querySelector('span').textContent = source.label;
+        container.hidden = false;
+      })();
+    </script>
+  </div>
+)}
+<PageTitle />
+
+<style>
+  .course-origin { padding-top: .75rem; }
+  .course-origin a {
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    gap: .5rem;
+    color: var(--sl-color-text-accent);
+    text-decoration: none;
+    font: .9375rem/1.45 var(--sl-font);
+    padding-bottom: .1875rem;
+  }
+  .course-origin svg { flex: none; }
+  .course-origin a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .course-origin[hidden] + :global(h1) { margin-top: 1rem; }
+  @media (max-width: 550px) {
+    .course-origin { padding-top: 0; }
+    .course-origin a { font-size: .875rem; gap: .375rem; }
+  }
+</style>

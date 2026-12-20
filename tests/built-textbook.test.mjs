@@ -21,11 +21,15 @@ const links = (n) => nodes(n).filter((e) => e.tagName === 'a').map((e) => attr(e
 const chapters = textbookGroups.flatMap((g) => g.chapters);
 test('published textbook chapters are reachable in the overview and sidebar', async () => {
   const landing = await readPage('textbook');
-  const sidebar = nodes(landing).find((n) => attr(n, 'id') === 'starlight__sidebar');
+  const sidebar = nodes(await readPage(chapters[0].id)).find((n) => attr(n, 'class') === 'local-nav');
+  assert.deepEqual(links(sidebar), chapters.map(chapter => base + chapter.id + '/'));
   for (const chapter of chapters) {
     assert.ok(links(sidebar).includes(base + chapter.id + '/'), chapter.id);
     assert.ok(links(content(landing)).includes(base + chapter.id + '/'), chapter.id);
     const page = await readPage(chapter.id);
+    const active = nodes(page).find(n => attr(n, 'aria-current') === 'page' && attr(n, 'href') === base + chapter.id + '/');
+    assert.ok(active);
+    assert.ok(nodes(page).some(n => n.tagName === 'details' && attr(n, 'open') !== undefined && nodes(n).includes(active)));
     assert.equal(nodes(page).filter((n) => n.tagName === 'h1').length, 1, chapter.id);
     assert.ok(nodes(content(page)).some((n) => n.tagName === 'h2'), chapter.id);
     assert.ok(!nodes(page).some((n) => attr(n, 'class')?.includes('draft-banner')));

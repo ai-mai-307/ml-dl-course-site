@@ -2,8 +2,9 @@
 import type { GetStaticPaths } from 'astro';
 import { getCollection, getEntry } from 'astro:content';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import AnchorHeading from '@astrojs/starlight/components/AnchorHeading.astro';
-import { resolveCourse, pageRoleLabels, statusLabels, termLabel, formatCourseDate, type ResolvedCourse } from '../../../../utils/courses';
+import Glyph from '../../../../components/CourseIcon.astro';
+import '../../../../styles/course.css';
+import { resolveCourse, materialHref, pageRoleLabels, statusLabels, termLabel, formatCourseDate, type ResolvedCourse } from '../../../../utils/courses';
 import { isVisible } from '../../../../utils/publishing';
 
 export const getStaticPaths = (async () => {
@@ -16,9 +17,34 @@ export const getStaticPaths = (async () => {
 
 interface Props { course: ResolvedCourse }
 const { course } = Astro.props;
+const titles = { theory: 'Конспект', slides: 'Слайды', notebook: 'Блокнот', assignment: 'ДЗ' };
+const columns = (Object.keys(titles) as (keyof typeof titles)[]).filter(role =>
+  course.modules.some(module => module.groups.some(group => group.role === role)));
+const rows = course.modules.map(module => {
+  const extra = module.groups.filter(group => !(group.role in titles));
+  const details = module.groups.filter(group => extra.includes(group) || group.resources.length > 1);
+  const caption = module.label !== String(module.position) ? module.label : '';
+  return {
+    ...module, caption, details, extraCount: extra.reduce((n, group) => n + group.resources.length, 0),
+    id: 'module-' + module.position,
+    detailId: module.description || details.length ? 'details-' + module.position : undefined,
+  };
+});
+const expandable = rows.flatMap(row => row.detailId ? [row.detailId] : []);
+const plural = new Intl.PluralRules('ru');
+function count(n: number, one: string, few: string, many: string) {
+  const form = plural.select(n);
+  return n + ' ' + (form === 'one' ? one : form === 'few' ? few : many);
+}
+function shortLink(role: keyof typeof titles, label: string) {
+  if (role === 'theory') return 'Читать';
+  if (role !== 'assignment') return titles[role];
+  const number = label.match(/(?:№|ДЗ|HW|задание)\s*№?\s*(\d+)/i)?.[1];
+  return number ? 'ДЗ №' + number : 'ДЗ';
+}
 const headings = [
   { depth: 2, slug: 'course-information', text: 'О курсе' },
-  { depth: 2, slug: 'curriculum', text: 'Учебная программа' },
+  { depth: 2, slug: 'curriculum', text: 'Темы и материалы' },
   ...course.modules.map((module) => ({
     depth: 3, slug: `module-${module.position}`, text: `${module.label}. ${module.title}`,
   })),
@@ -30,66 +56,139 @@ const headings = [
   headings={headings}
   lang={course.language}
 >
-  <p><a href={`${import.meta.env.BASE_URL}courses/`}>Все курсы</a></p>
-  <section aria-labelledby="course-information">
-    <AnchorHeading level={2} id="course-information">О курсе</AnchorHeading>
-    <p>{course.description}</p>
-    <dl class="course-meta">
-      <div><dt>Статус</dt><dd>{statusLabels[course.status]}</dd></div>
-      {course.startDate && <div><dt>Начало обучения</dt><dd>{formatCourseDate(course.startDate)}</dd></div>}
-      <div><dt>Семестр</dt><dd>{termLabel(course.termId)} <small>({course.termId})</small></dd></div>
-    </dl>
-    {course.audience && <p>{course.audience}</p>}
-    {course.schedule && <p>{course.schedule.summary} {course.schedule.location}</p>}
-    {course.pages.length > 0 && <>
-      <h3>Организационные страницы</h3>
-      <ul class="course-pages">
-        {course.pages.map((page) => (
-          <li data-course-page-role={page.role}>
-            <span class="page-role">{pageRoleLabels[page.role]}:</span>{' '}
-            <a href={page.href}>{page.label}</a>
-          </li>
+  <div class="program not-content">
+    <section aria-labelledby="course-information">
+      <h2 id="course-information"><span class="sr-only">О курсе</span></h2>
+      <div class="course-info">
+        <a href={`${import.meta.env.BASE_URL}courses/`}>Все курсы</a>
+        <span>›</span> {termLabel(course.termId)}<span class="sr-only">({course.termId})</span>
+        {course.audience && <span><Glyph name="people" />{course.audience}</span>}
+        <span><Glyph name="layers" />{count(rows.length, 'тема', 'темы', 'тем')}</span>
+      </div>
+      {course.pages.length > 0 && <nav aria-label="Организационные страницы" class="course-pages">
+        {course.pages.map(page => (
+          <a data-course-page-role={page.role} href={page.href} title={page.label}>
+            <Glyph name={page.role} />{page.customLabel ?? (page.role === 'other' ? page.label : pageRoleLabels[page.role])}
+          </a>
         ))}
-      </ul>
-    </>}
-  </section>
-
-  <section class="curriculum" aria-labelledby="curriculum">
-    <AnchorHeading level={2} id="curriculum">Учебная программа</AnchorHeading>
-    {course.modules.length === 0 && <p>Модули пока не опубликованы. Материалы программы будут добавляться по ходу семестра.</p>}
-    {course.modules.map((module) => (
-      <section class="course-module" aria-labelledby={`module-${module.position}`}>
-        <AnchorHeading level={3} id={`module-${module.position}`}>
-          {module.label}. {module.title}
-        </AnchorHeading>
-        {module.description && <p>{module.description}</p>}
-        {module.groups.length === 0 && <p>Материалы появятся позже.</p>}
-        {module.groups.map((group) => (
-          <div class="resource-group" data-resource-role={group.role}>
-            <h4>{group.label}</h4>
-            <ul>
-              {group.resources.map((resource) => (
-                <li>
-                  <a href={resource.href}>{resource.label}</a>
-                  {resource.type === 'link' && <small class="external-label"> — внешний ресурс</small>}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </section>
-    ))}
-  </section>
+      </nav>}
+      <p class="course-summary">
+        <strong>{statusLabels[course.status]}</strong>
+        {course.startDate && <> · Начало {formatCourseDate(course.startDate)}</>}
+        {course.endDate && <> · Окончание {formatCourseDate(course.endDate)}</>}
+        {course.schedule && <> · {course.schedule.summary} {course.schedule.location}</>}
+        {' · '}{course.description}
+      </p>
+    </section>
+    <section aria-labelledby="curriculum">
+      <div class="program-heading">
+        <h2 id="curriculum">Темы и материалы</h2>
+        {expandable.length > 0 && <button hidden class="expand-all" aria-controls={expandable.join(' ')}>Раскрыть все</button>}
+      </div>
+      {rows.length === 0 ? <p>Модули пока не опубликованы. Материалы программы будут добавляться по ходу семестра.</p> :
+        <table aria-labelledby="curriculum">
+          <thead><tr><th scope="col">Тема</th>{columns.map(role => <th scope="col">{titles[role]}</th>)}</tr></thead>
+          {rows.map((row, index) => {
+            const Title = row.detailId ? 'button' : 'span';
+            return <tbody aria-labelledby={row.id}>
+              <tr>
+                <th scope="row">
+                  <h3 id={row.id}>
+                    <Title class="topic" aria-controls={row.detailId} disabled={row.detailId ? true : undefined}>
+                      {row.detailId && <Glyph name="arrow" />}
+                      <span class="number">{String(index + 1).padStart(2, '0')}</span>
+                      <span>{row.title}{!row.detailId && row.caption && <small> · {row.caption}</small>}</span>
+                    </Title>
+                  </h3>
+                  {row.extraCount > 0 && <button hidden class="extra" aria-controls={row.detailId}>
+                    Ещё {count(row.extraCount, 'материал', 'материала', 'материалов')}
+                  </button>}
+                </th>
+                {columns.map(role => {
+                  const resources = row.groups.find(group => group.role === role)?.resources ?? [];
+                  const [item] = resources;
+                  if (!item) return <td class="blank">—</td>;
+                  if (resources.length > 1) return <td>
+                    <button class="resource" aria-controls={row.detailId} title={titles[role]} disabled>
+                      <Glyph name={role} />{role === 'theory' ? count(resources.length, 'глава', 'главы', 'глав') : count(resources.length, 'ссылка', 'ссылки', 'ссылок')}
+                    </button>
+                  </td>;
+                  const short = shortLink(role, item.label);
+                  return <td data-resource-role={role}>
+                    <a class="resource" href={materialHref(item, course, row.position)} title={item.label} aria-label={`${short} · ${item.label} · ${row.title}`}>
+                      <Glyph name={role} />{short}
+                      {role === 'slides' && item.type === 'link' && <Glyph name="external" />}
+                    </a>
+                  </td>;
+                })}
+              </tr>
+              {row.detailId && <tr class="details" id={row.detailId}>
+                <td colspan={columns.length + 1}>
+                  {row.caption && <small>{row.caption}</small>}
+                  {row.description && <p>{row.description}</p>}
+                  <div class="materials">
+                    {row.details.map(group => <span data-resource-role={group.role}>
+                      {group.resources.map(item => <a href={materialHref(item, course, row.position)} title={group.label}>
+                        <Glyph name={group.role} />{item.label}
+                      </a>)}
+                    </span>)}
+                  </div>
+                </td>
+              </tr>}
+            </tbody>;
+          })}
+        </table>}
+    </section>
+  </div>
 </StarlightPage>
 
-<style>
-  .course-meta { display: flex; flex-wrap: wrap; gap: 1rem 3rem; }
-  dl.course-meta > div { margin: 0; }
-  .course-meta dt { font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
-  dl.course-meta dd { margin: 0; font-weight: 600; }
-  .resource-group h4 { font-size: var(--sl-text-lg); }
-  .external-label { color: var(--sl-color-gray-2); }
-  .page-role { font-weight: 600; }
-  .curriculum { margin-block-start: 3rem; padding-block-start: 1rem; border-top: 1px solid var(--sl-color-hairline); }
-  .course-module { margin-block-start: 2.5rem; }
-</style>
+<script>
+  const all = document.querySelector<HTMLButtonElement>('.expand-all');
+  const rows = [...document.querySelectorAll<HTMLTableSectionElement>('.program tbody:has(.details)')];
+  function updateAll() {
+    if (!all) return;
+    const expanded = rows.every(row => row.classList.contains('expanded'));
+    all.hidden = false;
+    all.ariaExpanded = String(expanded);
+    all.textContent = expanded ? 'Свернуть все' : 'Раскрыть все';
+  }
+  function toggle(row: HTMLTableSectionElement, open: boolean) {
+    row.classList.toggle('expanded', open);
+    row.querySelector<HTMLElement>('.details')!.hidden = !open;
+    for (const button of row.querySelectorAll('button')) {
+      button.ariaExpanded = String(open);
+      if (button.classList.contains('extra')) button.textContent = open ? 'Свернуть' : button.dataset.label!;
+    }
+  }
+  for (const row of rows) {
+    for (const button of row.querySelectorAll('button')) {
+      button.disabled = button.hidden = false;
+      if (button.classList.contains('extra')) button.dataset.label = button.textContent.trim();
+      button.onclick = () => {
+        toggle(row, button.ariaExpanded !== 'true');
+        updateAll();
+      };
+    }
+    toggle(row, false);
+  }
+  all?.addEventListener('click', () => {
+    rows.forEach(row => toggle(row, all.ariaExpanded !== 'true'));
+    updateAll();
+  });
+  updateAll();
+  // Starlight already offsets fragment scrolling for both fixed navigation bars.
+  function reveal() {
+    const row = rows.find(row => '#' + row.getAttribute('aria-labelledby') === location.hash);
+    if (row) {
+      toggle(row, true);
+      updateAll();
+      row.querySelector('h3')?.scrollIntoView();
+    }
+  }
+  reveal();
+  window.addEventListener('hashchange', reveal);
+  document.addEventListener('click', event => {
+    const link = event.target instanceof Element && event.target.closest('a');
+    if (link && link.href === location.href) reveal();
+  });
+</script>

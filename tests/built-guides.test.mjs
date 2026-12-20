@@ -23,7 +23,7 @@ test('published guide pages start with the archive warning and render current im
     if (page.route.endsWith('/budget/')) assert.match(text(first), /сейчас не является рабочей инструкцией/);
     const images = nodes(content).filter((n) => n.tagName === 'img');
     const source = await readFile(new URL('../src/content/docs' + page.route + 'index.md', import.meta.url), 'utf8');
-    assert.match(source, /\ncontentKind: guide\n/);
+    assert.match(source, /\ncontentKind: guide\r?\n/);
     assert.doesNotMatch(source.split('---')[1], /(?:courseId|termId):/);
     const expected = nodes(parse((await markdownToHtml(source)).html)).filter((n) => n.tagName === 'img');
     assert.equal(images.length, expected.length, page.route);
@@ -43,7 +43,8 @@ test('published guide pages start with the archive warning and render current im
 
 test('guide overview and production sidebar link to every published archived guide', async () => {
   const all = await readPage('/guides/');
-  const sidebar = all.find((n) => attr(n, 'id') === 'starlight__sidebar');
+  const sidebar = (await readPage('/guides/jupyter-python/')).find((n) => attr(n, 'class') === 'local-nav');
+  assert.ok(nodes(sidebar).filter(n => n.tagName === 'a').every(n => attr(n, 'href').startsWith('/ml-dl-course-site/guides/')));
   const content = all.find((n) => attr(n, 'class')?.split(' ').includes('sl-markdown-content'));
   for (const page of guides) {
     for (const section of [sidebar, content]) assert.ok(nodes(section).some((n) => n.tagName === 'a' && new URL(attr(n, 'href') ?? '', 'https://example.invalid/ml-dl-course-site/guides/').pathname === '/ml-dl-course-site' + page.route), page.route);

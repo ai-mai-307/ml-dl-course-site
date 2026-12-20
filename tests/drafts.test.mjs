@@ -73,7 +73,7 @@ test('Obsidian templates match real schemas and drafts stay out of production', 
     }
     await write('src/content/courses/fixture/2099-fall.yaml', 'courseId: fixture\ntermId: 2099-fall\ntitle: PRIVATE_COURSE_SENTINEL\ndescription: Fixture\nstatus: active\ndraft: true\npages:\n  - role: overview\n    doc: authoring-fixtures/textbook\n');
     const configPath = path.join(fixture, 'astro.config.mjs');
-    const config = (await readFile(configPath, 'utf8')).replace('sidebar: [', "sidebar: [\n        { label: 'Fixture docs', items: [{ autogenerate: { directory: 'authoring-fixtures' } }] },");
+    const config = (await readFile(configPath, 'utf8')).replace("{ label: 'Обзор инструкций', slug: 'guides' },", "$&\n          { label: 'Fixture docs', items: [{ autogenerate: { directory: 'authoring-fixtures' } }] },");
     await writeFile(configPath, config, 'utf8');
 
     // This temporary dev-only probe checks parsed defaults and types in the actual collections.
@@ -137,7 +137,7 @@ export async function GET() {
       const entry = collections.courses.find((entry) => entry.id === id);
       assert.equal(entry.data.title, course.title);
       assert.equal(entry.data.audience, course.audience);
-      assert.equal(entry.data.status, course.id === 'intro-ml-dl-pish' ? 'upcoming' : 'active');
+      assert.equal(entry.data.status, 'active');
       assert.equal(entry.data.draft, false);
       assert.deepEqual(entry.data.pages.map((p) => p.role), organizationalRoles);
       const landing = await fetch(base + 'courses/' + id + '/');
@@ -159,10 +159,12 @@ export async function GET() {
         assert.ok((await response.text()).includes(doc.data.title));
       }
     }
-    for (const route of ['notes/', 'courses/', 'courses/fixture/2099-fall/', 'guides/']) {
+    for (const route of ['notes/', 'courses/', 'courses/fixture/2099-fall/', 'guides/jupyter-python/']) {
       const page = await fetch(`${base}${route}`);
       assert.equal(page.status, 200, output);
-      assert.ok(/PRIVATE_TEMPLATE_|PRIVATE_COURSE_SENTINEL/.test(await page.text()), `Draft navigation missing from ${route}`);
+      const html = await page.text();
+      assert.ok(/PRIVATE_TEMPLATE_|PRIVATE_COURSE_SENTINEL/.test(html), `Draft navigation missing from ${route}`);
+      if (route.startsWith('guides/')) assert.match(html, /Пример оформления/);
     }
     await stopServer();
     await rm(path.join(fixture, probePath));

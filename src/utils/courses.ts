@@ -31,11 +31,68 @@ export function courseUrl(course: Course, base: string) {
   return sitePath(base, `courses/${course.data.courseId}/${course.data.termId}`);
 }
 
+export function courseTitle(course: Course) {
+  return course.data.shortTitle?.trim() || course.data.title;
+}
+
+type ModuleSource = Pick<Course['data'], 'courseId' | 'termId'>;
+
+function contextual(item: Pick<Resource, 'type' | 'role'>) {
+  return item.type === 'doc' && ['theory', 'guide', 'assignment'].includes(item.role);
+}
+
+export function materialHref(item: Pick<Resource, 'type' | 'role'> & { href: string }, course: ModuleSource, position: number) {
+  if (!contextual(item)) return item.href;
+  const url = new URL(item.href, 'https://site.invalid');
+  url.searchParams.set('course', course.courseId);
+  url.searchParams.set('term', course.termId);
+  url.searchParams.set('module', String(position));
+  return url.pathname + url.search + url.hash;
+}
+
+/** Match collection IDs (including custom slugs), never a client-supplied return URL. */
+export function documentSources(courses: Course[], docId: string, base: string) {
+  return courses.flatMap(course => {
+    let row = 0;
+    return course.data.modules.flatMap((module, index) => {
+      if (!module.published) return [];
+      row++;
+      if (!module.resources.some(item => item.type === 'doc' && item.doc.id === docId && contextual(item))) return [];
+      const position = index + 1;
+      return [{
+        course: course.data.courseId, term: course.data.termId, module: String(position),
+        href: courseUrl(course, base) + '#module-' + position,
+        label: `К теме ${String(row).padStart(2, '0')} курса «${courseTitle(course)}»`,
+      }];
+    });
+  });
+}
+
+const seasons: Record<string, string> = {
+  spring: 'Весна', summer: 'Лето', fall: 'Осень', winter: 'Зима',
+};
+
+export function catalogTerms(courses: Course[]) {
+  const groups = new Map<string, Course[]>();
+  for (const course of courses) {
+    const { termId } = course.data;
+    const group = groups.get(termId);
+    if (group) group.push(course);
+    else groups.set(termId, [course]);
+  }
+  const order = Object.keys(seasons);
+  const rank = (term: string) => {
+    const [year, season] = term.split('-');
+    return Number(year) * order.length + order.indexOf(season);
+  };
+  return [...groups].sort(([a], [b]) => rank(b) - rank(a)).map(([termId, entries]) => ({
+    termId, entries,
+    open: groups.size === 1 || entries.some(({ data }) => data.status !== 'completed' && data.status !== 'archived'),
+  }));
+}
+
 export function termLabel(term: string) {
   const [year, season] = term.split('-');
-  const seasons: Record<string, string> = {
-    spring: 'Весна', summer: 'Лето', fall: 'Осень', winter: 'Зима',
-  };
   return `${seasons[season]} ${year}`;
 }
 
@@ -62,7 +119,7 @@ export async function resolveCourse(
     return { label: label ?? doc.data.title, href: sitePath(base, id) };
   }
   const pages = await Promise.all(data.pages.map(async (page, index) => ({
-    role: page.role,
+    role: page.role, customLabel: page.label,
     ...await resolveDoc(page.doc, page.label, `Course manifest "${course.id}", page ${index + 1} (${page.role})`),
   })));
   const modules = await Promise.all(data.modules.map(async (module, index) => {
@@ -91,7 +148,7 @@ export function formatCourseDate(date: Date) {
   const day = date.getUTCDate();
   const year = date.getUTCFullYear();
   const month = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })
-    .formatToParts(date).find((part) => part.type === 'month')?.value ?? ''; 
+    .formatToParts(date).find((part) => part.type === 'month')?.value ?? '';
   return `${day} ${month} ${year} года`;
 }
 

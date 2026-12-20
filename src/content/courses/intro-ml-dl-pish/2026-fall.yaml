@@ -1,10 +1,11 @@
 courseId: intro-ml-dl-pish
 termId: 2026-fall
 title: Введение в машинное и глубокое обучение
+shortTitle: Введение в ML и DL · ПИШ
 audience: Студенты ПИШ
 description: >-
   Материалы курса обновляются по ходу осеннего семестра 2026 года.
-status: upcoming
+status: active
 startDate: 2026-11-05
 draft: false
 language: ru

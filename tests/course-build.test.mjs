@@ -42,8 +42,8 @@ test('actual Astro builds validate course pages, module numbering, references, a
     assert.match(text(page), /Черновик/);
     assert.match(text(page), /Осень 2026/);
     assert.match(text(page), /2026-fall/);
-    assert.deepEqual(nodes.filter((node) => node.tagName === 'h3' && attr(node, 'id')?.startsWith('module-')).map((node) => [attr(node, 'id'), text(node).trim()]), [
-      ['module-1', '1. Введение в машинное обучение'], ['module-2', '2. Линейные модели'],
+    assert.deepEqual(nodes.filter((node) => node.tagName === 'h3' && attr(node, 'id')?.startsWith('module-')).map((node) => [attr(node, 'id'), text(node).trim().replace(/^(\d+)\s*/, '$1 ')]), [
+      ['module-1', '01 Введение в машинное обучение'], ['module-2', '02 Линейные модели'],
     ]);
     const information = nodes.find((node) => attr(node, 'aria-labelledby') === 'course-information');
     const curriculum = nodes.find((node) => attr(node, 'aria-labelledby') === 'curriculum');
@@ -54,13 +54,14 @@ test('actual Astro builds validate course pages, module numbering, references, a
     const secondModule = nodes.find((node) => attr(node, 'aria-labelledby') === 'module-2');
     const theory = descendants(secondModule).find((node) => attr(node, 'data-resource-role') === 'theory');
     assert.deepEqual(descendants(theory).filter((node) => node.tagName === 'a').map((node) => attr(node, 'href')), [
-      '/ml-dl-course-site/textbook/ml/introduction/', '/ml-dl-course-site/textbook/ml/linear-models/',
+      '/ml-dl-course-site/textbook/ml/introduction/?course=ml&term=2026-fall&module=2',
+      '/ml-dl-course-site/textbook/ml/linear-models/?course=ml&term=2026-fall&module=2',
     ]);
     for (const role of ['theory', 'assignment', 'guide', 'notebook', 'slides', 'repository', 'other']) {
       assert.ok(nodes.some((node) => attr(node, 'data-resource-role') === role), `Missing role ${role}`);
     }
-    assert.ok(nodes.some((node) => node.tagName === 'a' && attr(node, 'href') === '/ml-dl-course-site/textbook/ml/linear-models/'));
-    assert.ok(nodes.some((node) => node.tagName === 'a' && text(node) === 'Домашнее задание №3 — заглушка'));
+    assert.ok(nodes.some((node) => node.tagName === 'a' && attr(node, 'href') === '/ml-dl-course-site/guides/git/?course=ml&term=2026-fall&module=1'));
+    assert.ok(nodes.some((node) => node.tagName === 'a' && attr(node, 'title') === 'Домашнее задание №3 — заглушка' && text(node).trim() === 'ДЗ №3'));
     assert.ok(!text(page).includes('Здесь появится каноническая глава'));
 
     // Also prove the real loader respects custom slugs, not just source filenames.
@@ -79,7 +80,10 @@ test('actual Astro builds validate course pages, module numbering, references, a
     const renamed = build();
     assert.equal(renamed.status, 0, `${renamed.stdout}\n${renamed.stderr}`);
     const renamedHtml = await readFile(path.join(fixture, 'dist/courses/ml/2026-fall/index.html'), 'utf8');
-    assert.ok(renamedHtml.includes('href="/ml-dl-course-site/textbook/renamed-example/"'));
+    assert.ok(renamedHtml.includes('href="/ml-dl-course-site/textbook/renamed-example/?course=ml&amp;term=2026-fall&amp;module=2"'));
+    const chapter = parse(await readFile(path.join(fixture, 'dist/textbook/renamed-example/index.html'), 'utf8'));
+    const sources = JSON.parse(attr(descendants(chapter).find(n => attr(n, 'data-sources')), 'data-sources'));
+    assert.ok(sources.some(source => source.href === '/ml-dl-course-site/courses/ml/2026-fall/#module-2'));
     assert.match(renamedHtml, /Вводный блок\. Введение/);
     assert.match(renamedHtml, /2\. Линейные модели/);
     for (const role of ['schedule', 'policy', 'resources', 'other']) assert.ok(renamedHtml.includes(`data-course-page-role="${role}"`));

@@ -1,0 +1,301 @@
+<main id="lab">
+  <header>
+    <h1>Как звучит вектор?</h1>
+    <button id="reset" type="button" aria-label="Вернуть исходные оси и координаты 3 и 4">↺ Сначала</button>
+  </header>
+  <div class="columns">
+    <section class="geometry" aria-label="Вектор и его координаты">
+      <div class="switch" role="group" aria-label="Система координат">
+        <button id="standard" aria-pressed="true" type="button">Исходные оси</button>
+        <button id="rotated" aria-pressed="false" type="button">Повёрнутые</button>
+      </div>
+      <svg id="plane" viewBox="0 0 300 300" role="img" aria-label="Плоскость двух сигналов">
+        <defs>
+          <clipPath id="gridClip"><rect x="13" y="13" width="274" height="274" /></clipPath>
+        </defs>
+        <g clip-path="url(#gridClip)">
+          <g id="axes">
+            <path id="grid" stroke="var(--line)" fill="none" stroke-width="1" />
+            <path d="M-50 150 H350 M150 -50 V350" stroke="var(--muted)" stroke-width="1.25" />
+            <path id="guides" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 4" />
+            <path id="projA" stroke="var(--axis1)" stroke-width="3.5" />
+            <path id="projB" stroke="var(--axis2)" stroke-width="3.5" />
+          </g>
+          <path id="vector" stroke="var(--ink)" stroke-width="3" />
+        </g>
+        <g id="ticks" text-anchor="middle" dominant-baseline="central" fill="var(--muted)" font-size="12"></g>
+        <text id="u" class="axis" fill="var(--axis1)">φ₁</text>
+        <text id="v" class="axis" fill="var(--axis2)">φ₂</text>
+        <circle cx="150" cy="150" r="3" fill="var(--ink)" />
+        <circle id="tip" cx="222" cy="54" r="7" stroke="var(--paper)" stroke-width="2" fill="var(--ink)" />
+      </svg>
+      <div class="values">
+        <span><span id="basisName">В базисе φ₁, φ₂</span><strong id="pair" aria-live="polite">(3; 4)</strong></span>
+        <span>Длина<strong id="norm">5</strong></span>
+      </div>
+    </section>
+    <section class="waves" aria-label="Составляющие и форма волны">
+      <div class="tone one">
+        <div class="row">
+          <label for="a">440 Гц <span>· a = <output id="outA" for="a">3</output></span></label>
+          <button type="button" class="play" data-sound="a" aria-label="Слушать составляющую 440 Гц" aria-pressed="false"><i></i>440 Гц</button>
+        </div>
+        <input id="a" type="range" min="-5" max="5" step="0.1" value="3" />
+        <svg viewBox="0 0 330 65" preserveAspectRatio="none" aria-label="Первая составляющая" role="img"><path class="base" d="M0 32.5 H330"/><path id="waveA" class="curve" /></svg>
+      </div>
+      <div class="tone two">
+        <div class="row">
+          <label for="b">880 Гц <span>· b = <output id="outB" for="b">4</output></span></label>
+          <button type="button" class="play" data-sound="b" aria-label="Слушать составляющую 880 Гц" aria-pressed="false"><i></i>880 Гц</button>
+        </div>
+        <input id="b" type="range" min="-5" max="5" step="0.1" value="4" />
+        <svg viewBox="0 0 330 65" preserveAspectRatio="none" aria-label="Вторая составляющая" role="img"><path class="base" d="M0 32.5 H330"/><path id="waveB" class="curve" /></svg>
+      </div>
+      <div class="sum">
+        <div class="row"><strong>Сумма</strong><button type="button" class="play" data-sound="sum" aria-label="Слушать сумму" aria-pressed="false"><i></i>Сумма</button></div>
+        <svg viewBox="0 0 330 116" preserveAspectRatio="none" aria-label="Результирующий сигнал от 0 до 8 миллисекунд" role="img"><path class="base" d="M0 58 H330 M82.5 0 V116 M165 0 V116 M247.5 0 V116"/><path id="waveSum" class="curve" /></svg>
+        <div class="scale" aria-hidden="true"><span>0</span><span>2</span><span>4</span><span>6</span><span>8 мс</span></div>
+      </div>
+    </section>
+  </div>
+  <div class="bottom">
+    <div class="presets" role="group" aria-label="Задать коэффициенты a и b">
+      <span>Задать (a; b)</span>
+      <button type="button" data-pair="3,4">(3; 4)</button>
+      <button type="button" data-pair="5,0">(5; 0)</button>
+      <button type="button" data-pair="0,5">(0; 5)</button>
+      <button type="button" data-pair="-4,3">(−4; 3)</button>
+    </div>
+    <p id="guide">Перетащите точку или измените коэффициенты ползунками. Послушайте каждую частоту и сумму.</p>
+    <p id="message" role="status"></p>
+  </div>
+  <noscript>Для прослушивания и изменения координат включите JavaScript. При a = 3 и b = 4 длина вектора равна 5. В повёрнутых осях координаты того же сигнала равны 5 и 0.</noscript>
+</main>
+<style is:inline>
+  :root{color-scheme:light;--bg:#f8f5ee;--paper:#fffdf9;--ink:#302821;--muted:#71665c;--line:#ded6c9;--teal:#08686b;--rust:#ae4823;--accent:#604332;--on:#fffdf9;--axis1:var(--teal);--axis2:var(--rust)}
+  :root[data-theme=dark]{color-scheme:dark;--bg:#1e1b19;--paper:#27231f;--ink:#fff8ee;--muted:#c6bbb1;--line:#504740;--teal:#65d3ce;--rust:#ff9e74;--accent:#efc9ab;--on:#271b10}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.35 system-ui,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+  body:not(.embed){padding:clamp(10px,4vw,48px)}
+  body.embed{background:transparent}
+  #lab{max-width:850px;margin:0 auto;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:clamp(12px,2.7vw,23px)}
+  header,.row,.values,.presets,.scale{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  header{margin-bottom:18px}
+  h1{font:600 clamp(19px,3.8vw,26px)/1.14 Georgia,"Times New Roman",serif;margin:0}
+  button{font:inherit;font-weight:550;font-size:13px;border:1px solid var(--line);border-radius:7px;cursor:pointer;background:var(--paper);color:var(--ink);min-height:34px;padding:5px 10px;white-space:nowrap;transition:background .12s}
+  button:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+  button:hover{border-color:var(--muted)}
+  button:disabled{opacity:.48;cursor:default}
+  #reset{border:0;color:var(--muted);padding:3px}
+  .columns{display:grid;grid-template-columns: minmax(0, .93fr) minmax(0, 1.07fr);gap:clamp(16px,3.6vw,32px)}
+  .switch{display:flex;background:var(--bg);padding:3px;border-radius:9px}
+  .switch button{flex:1;background:none;border-color:transparent;font-size:clamp(12px,2vw,14px);padding:5px 3px;color:var(--muted)}
+  .switch [aria-pressed=true]{background:var(--paper);color:var(--ink);border-color:var(--line);box-shadow:0 1px 3px #2413040d}
+  #plane{width:100%;margin:6px auto;max-height:348px;display:block;touch-action:none;cursor:crosshair;user-select:none;overflow:visible}
+  #tip{cursor:grab}
+  #plane:active #tip{cursor:grabbing}
+  .axis{font:italic 600 17px Georgia,serif;text-anchor:middle;dominant-baseline:middle}
+  .values{padding:9px 13px;background:var(--bg);border-radius:9px;color:var(--muted);font-size:13px}
+  .values strong{display:block;color:var(--ink);font-weight:550;font-size:19px;line-height:1.32}
+  .values span:last-child{text-align:right}
+  .waves{display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+  .tone,.sum{--c:var(--ink);color:var(--c)}
+  .one{--c:var(--teal)}.two{--c:var(--rust)}
+  .row{font-size:16px;font-weight:650}
+  label span{font-size:15px;font-weight:500}
+  input{width:100%;margin:2px 0;display:block;height:25px;accent-color:var(--c);cursor:pointer}
+  .play{display:inline-flex;align-items:center;justify-content:center;gap:7px;color:var(--c);min-width:82px}
+  .play i{width:0;height:0;border-left:9px solid currentColor;border-block:6px solid transparent}
+  .play[aria-pressed=true] i{height:10px;width:10px;border:0;background:currentColor;border-radius:1px}
+  .play[aria-pressed=true],.sum .play{background:var(--c);color:var(--paper);border-color:var(--c)}
+  .sum{border-top:1px solid var(--line);padding-top:10px}
+  .waves svg{width:100%;display:block;overflow:visible;height:clamp(56px,8.8vw,75px)}
+  .sum svg{height:clamp(100px,15.7vw,134px);margin-top:5px}
+  .base,.curve{fill:none;stroke:var(--line);vector-effect:non-scaling-stroke}
+  .curve{stroke:var(--c);stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+  .scale{font-size:12px;color:var(--muted);line-height:1.1}
+  .bottom{border-top:1px solid var(--line);margin-top:16px;padding-top:13px}
+  .presets{justify-content:flex-start;flex-wrap:wrap;font-size:14px;gap:6px}
+  .presets span{margin-right:5px}
+  .presets [aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on)}
+  p{margin:10px 0 0;font-size:14px;color:var(--muted);line-height:1.45}
+  #message:empty{display:none}
+  #message{color:var(--rust)}
+  @media(max-width:560px){
+    .columns{display:block}header{margin-bottom:12px}
+    #plane{max-height:235px;max-width:260px}
+    .values{padding:6px 12px}.values span{display:flex;align-items:center;gap:7px;font-size:12px}.values strong{font-size:15px}
+    .waves{margin-top:14px;gap:8px}.waves svg{height:46px}.sum svg{height:82px}
+    .presets{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.presets span{display:none}
+    .presets button{padding:4px 1px}
+    .row{font-size:15px}
+    .bottom{margin-top:10px;padding-top:10px}
+  }
+  @media(max-width:335px){.values span{display:block}h1{font-size:18px}#reset{font-size:12px}}
+  @media print{body{padding:0}button,input,.bottom{display:none}#lab{break-inside:avoid}}
+</style>
+<script is:inline>
+(() => {
+  const id = name => document.getElementById(name);
+  const x = id('a'), y = id('b'), plane = id('plane');
+  const presets = [...document.querySelectorAll('[data-pair]')];
+  const players = [...document.querySelectorAll('[data-sound]')];
+  const fmt = n => new Intl.NumberFormat('ru-RU', {maximumFractionDigits:2}).format(Math.abs(n)<1e-8 ? 0 : n).replace('-', '−');
+  const put = (n, attrs) => Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,String(v)));
+  const osTheme = matchMedia('(prefers-color-scheme: dark)');
+  let frame;
+  try { frame = window.frameElement; } catch {}
+  if (frame) {
+    document.body.classList.add('embed');
+    const size = () => frame.style.height = Math.ceil(id('lab').getBoundingClientRect().height + 2) + 'px';
+    // Resizing the iframe can change the available width during observer delivery.
+    new ResizeObserver(() => requestAnimationFrame(size)).observe(id('lab'));
+    size();
+  }
+  function theme() {
+    document.documentElement.dataset.theme = frame?.ownerDocument.documentElement.dataset.theme || (osTheme.matches?'dark':'light');
+  }
+  if (frame) new MutationObserver(theme).observe(frame.ownerDocument.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  osTheme.addEventListener('change',theme);
+  theme();
+
+  // Screen coordinates are fixed in the two original harmonic directions.
+  const X = a => 150 + 24*a, Y = b => 150 - 24*b;
+  let grid = '';
+  for(let n=-8;n<=8;n++){
+    if(n) grid+='M'+X(n)+' -50 V350 M-50 '+Y(n)+' H350 ';
+  }
+  id('grid').setAttribute('d',grid);
+  let turned = false;
+  function basis(rotated) {
+    turned=rotated;
+    put(id('standard'),{'aria-pressed':!turned});
+    put(id('rotated'),{'aria-pressed':turned});
+    put(id('axes'),{transform:'rotate('+(turned?-Math.atan2(4,3)*180/Math.PI:0)+' 150 150)'});
+    const ticks=id('ticks');
+    ticks.replaceChildren();
+    const c=turned ? .6 : 1, s=turned ? .8 : 0;
+    for(const n of [-4,-2,2,4]) {
+      for(const [a,b] of [[n,-.54],[-.56,n]]) {
+        const label=document.createElementNS('http://www.w3.org/2000/svg','text');
+        put(label,{x:X(a*c-b*s),y:Y(a*s+b*c)});
+        label.textContent=fmt(n);ticks.append(label);
+      }
+    }
+    id('u').textContent=turned?'u':'φ₁';
+    id('v').textContent=turned?'v':'φ₂';
+    id('basisName').textContent=turned?'В базисе u, v':'В базисе φ₁, φ₂';
+    put(id('u'),turned?{x:258,y:11}:{x:287,y:136});
+    put(id('v'),turned?{x:11,y:40}:{x:167,y:13});
+    render();
+  }
+
+  // Both basis functions have unit RMS on the 100 ms interval.
+  const hz=[440,880], tau=2*Math.PI;
+  const unit=(freq,t)=>Math.SQRT2*Math.sin(tau*freq*t);
+  function waves(a,b){
+    let A='',B='',S='';
+    for(let i=0;i<=640;i++) {
+      const t=.008*i/640, p=(i?'L':'M')+(330*i/640).toFixed(2)+' ';
+      const u=a*unit(440,t)*3.95, v=b*unit(880,t)*3.95;
+      A+=p+(32.5-u).toFixed(2); B+=p+(32.5-v).toFixed(2); S+=p+(58-u-v).toFixed(2);
+    }
+    put(id('waveA'),{d:A});put(id('waveB'),{d:B});put(id('waveSum'),{d:S});
+  }
+  function render(){
+    const a=+x.value, b=+y.value;
+    const u=turned?(3*a+4*b)/5:a, v=turned?(-4*a+3*b)/5:b;
+    const p='('+fmt(u)+'; '+fmt(v)+')', len=fmt(Math.hypot(a,b));
+    id('outA').value=fmt(a);id('outB').value=fmt(b);
+    id('pair').textContent=p;id('norm').textContent=len;
+    put(plane,{'aria-label':'Координаты '+p+', длина '+len});
+    put(id('vector'),{d:'M150 150 L'+X(a)+' '+Y(b)});
+    put(id('tip'),{cx:X(a),cy:Y(b)});
+    put(id('projA'),{d:'M150 150 H'+X(u)});
+    put(id('projB'),{d:'M150 150 V'+Y(v)});
+    put(id('guides'),{d:'M'+X(u)+' 150 V'+Y(v)+' H150'});
+    const values=[a,b,Math.hypot(a,b)];
+    presets.forEach(btn=>put(btn,{'aria-pressed':btn.dataset.pair===a+','+b}));
+    players.forEach((button,i)=>button.disabled=values[i]===0);
+    id('guide').textContent = a===0 && b===0 ? 'Вы попали в начало координат. Оба коэффициента равны нулю, в записи тишина.' :
+      turned?'Оси повернулись. Ползунки по-прежнему задают вклад 440 и 880 Гц. При переключении осей сам звук сохраняется.':
+      'Перетащите точку или измените коэффициенты ползунками. Послушайте каждую частоту и сумму.';
+    waves(a,b);
+    if(active) {
+      if(active.button.disabled) silence();
+      else volumes(active);
+    }
+  }
+  function setPair(a,b){x.value=a;y.value=b;render()}
+  id('standard').onclick=()=>basis(false);
+  id('rotated').onclick=()=>basis(true);
+  x.oninput=y.oninput=render;
+  presets.forEach(button=>button.onclick=()=>setPair(...button.dataset.pair.split(',').map(Number)));
+  function move(event) {
+    const point=new DOMPoint(event.clientX,event.clientY).matrixTransform(plane.getScreenCTM().inverse());
+    setPair(Math.round((point.x-150)*10/24)/10,Math.round((150-point.y)*10/24)/10);
+  }
+  plane.onpointerdown=e=>{if(e.button===0){plane.setPointerCapture(e.pointerId);move(e)}};
+  plane.onpointermove=e=>{if(plane.hasPointerCapture(e.pointerId))move(e)};
+
+  // One common start preserves phase. A fixed gain keeps all positions comparable.
+  let context, active=null, generation=0;
+  function volumes(item) {
+    const weights=[+x.value,+y.value], mode=item.button.dataset.sound;
+    item.gains.forEach((g,i)=>{
+      const value=mode==='sum'||mode===(i?'b':'a')?weights[i]:0;
+      g.gain.setTargetAtTime(.017*Math.SQRT2*value,context.currentTime,.009);
+    });
+  }
+  function silence(){
+    generation++;
+    if(!active)return;
+    const old=active;active=null;
+    old.button.setAttribute('aria-pressed','false');
+    const now=context.currentTime;
+    old.envelope.gain.cancelScheduledValues(now);
+    old.envelope.gain.setTargetAtTime(0,now,.005);
+    old.oscs.forEach(o=>{try{o.stop(now+.035)}catch{}});
+  }
+  async function listen(button){
+    const same=active?.button===button;
+    silence();
+    if(same)return;
+    const ticket=generation;
+    id('message').textContent='';
+    try {
+      context??=new AudioContext();
+      if(context.state!=='running')await context.resume();
+      if(ticket!==generation||button.disabled)return;
+      const start=context.currentTime+.012, end=start+3;
+      const envelope=context.createGain();
+      envelope.connect(context.destination);
+      envelope.gain.setValueAtTime(0,start);
+      envelope.gain.linearRampToValueAtTime(1,start+.016);
+      envelope.gain.setValueAtTime(1,end-.025);
+      envelope.gain.linearRampToValueAtTime(0,end);
+      const gains=hz.map(()=>context.createGain());
+      gains.forEach(g=>{g.gain.value=0;g.connect(envelope)});
+      const oscs=hz.map((freq,i)=>{
+        const o=context.createOscillator();o.frequency.value=freq;o.connect(gains[i]);return o;
+      });
+      const current={button,oscs,gains,envelope};
+      active=current;volumes(current);
+      oscs[0].onended=()=>{
+        if(active===current){active=null;button.setAttribute('aria-pressed','false')}
+        envelope.disconnect();
+      };
+      for(const o of oscs){o.start(start);o.stop(end)}
+      button.setAttribute('aria-pressed','true');
+    } catch {
+      silence();id('message').textContent='Браузер не смог воспроизвести звук. Откройте иллюстрацию отдельно в браузере с поддержкой Web Audio.';
+    }
+  }
+  players.forEach(button=>button.onclick=()=>listen(button));
+  id('reset').onclick=()=>{silence();x.value=3;y.value=4;basis(false);id('message').textContent=''};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)silence()});
+  window.addEventListener('pagehide',silence);
+  window.addEventListener('keydown',e=>{if(e.key==='Escape')silence()});
+  basis(false);
+})();
+</script>

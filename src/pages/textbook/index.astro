@@ -9,7 +9,7 @@ const headings = groups.map((group, index) => ({ depth: 2, slug: index === 0 ? '
 ---
 
 <StarlightPage frontmatter={{ title: 'Учебник', description: 'Теория машинного и глубокого обучения.' }} headings={headings}>
-  <p>Учебник по машинному и глубокому обучению: десять глав в двух разделах. Материалы общие для разных курсов и доступны для самостоятельного изучения.</p>
+  <p>Учебник состоит из двух разделов — машинное и глубокое обучение. Материалы общие для разных курсов и доступны для самостоятельного изучения.</p>
   {groups.map((group, index) => (
     <section aria-labelledby={headings[index].slug}>
       <AnchorHeading level={2} id={headings[index].slug}>{group.label}</AnchorHeading>

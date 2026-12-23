@@ -1,0 +1,144 @@
+<div class="row box">
+  <span class="stat mono">h<sub>t</sub> = φ(w x<sub>t</sub> + a h<sub>t−1</sub>)</span>
+  <select id="act" aria-label="Функция активации">
+    <option value="id">φ(z) = z</option>
+    <option value="tanh">φ(z) = tanh(z)</option>
+  </select>
+</div>
+<label class="gap">Входы x через пробел. Дробную часть отделяйте точкой
+  <input id="xs" type="text" spellcheck="false" maxlength="160" value="1 2 3" />
+</label>
+<p id="error" class="error" role="alert"></p>
+<div class="actions gap">
+  <button type="button" id="flip">Развернуть</button>
+  <button type="button" id="pulse">Один импульс</button>
+  <button type="button" id="ones">12 единиц</button>
+</div>
+<div class="grid section" id="params">
+  <label>Вес памяти a <output for="a" id="av"></output>
+    <input id="a" type="range" min="-1.5" max="1.5" value="0.5" step="0.05" />
+  </label>
+  <label>Вес входа w <output for="w" id="wv"></output>
+    <input id="w" type="range" min="-2" max="2" value="1" step="0.05" />
+  </label>
+</div>
+<div id="run">
+  <div class="row">
+    <div class="actions">
+      <button type="button" id="prev" aria-label="Предыдущий шаг">−1</button>
+      <button type="button" class="primary" id="next">Шаг +1</button>
+      <button type="button" id="all">К концу</button>
+    </div>
+    <label for="pos" id="position" class="stat teal"></label>
+  </div>
+  <input type="range" id="pos" min="1" max="3" value="3" />
+  <div class="box mono flow" id="calc" aria-live="polite"></div>
+  <section class="section">
+    <div class="row"><h2>Скрытое состояние hᵢ</h2><span id="sScale" class="small"></span></div>
+    <svg id="states" role="img" aria-label="Скрытые состояния до выбранного шага"></svg>
+    <div class="row"><h2>Чувствительность ∂hₜ / ∂xᵢ</h2><span id="gScale" class="small"></span></div>
+    <svg id="grads" role="img" aria-label="Производная текущего состояния по каждому входу"></svg>
+    <p class="small">Номера под столбцами обозначают позиции входов. У графиков независимые вертикальные шкалы. Значения правее текущего шага пока не участвуют в расчёте.</p>
+    <div class="row box">
+      <span>Влияние первого входа</span>
+      <strong class="stat mono clay" id="first"></strong>
+    </div>
+  </section>
+  <details class="gap">
+    <summary>Все значения по шагам</summary>
+    <table>
+      <thead><tr><th>i</th><th>xᵢ</th><th>hᵢ</th><th>∂hₜ / ∂xᵢ</th></tr></thead>
+      <tbody id="values"></tbody>
+    </table>
+  </details>
+</div>
+<style is:inline>
+  output{float:right;font-size:15px}
+  summary{cursor:pointer;color:var(--teal);font-size:14px}
+  table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+  th,td{border-bottom:1px solid var(--line);padding:4px;text-align:right}
+  #states,#grads{margin-bottom:5px}
+  #params{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #calc{font-size:14px}
+  #sScale,#gScale{padding-bottom:6px}
+  @media(max-width:400px){#params{grid-template-columns:1fr;gap:0}th,td{padding:3px 1px}}
+</style>
+<script is:inline>
+(() => {
+  const $=id=>document.getElementById(id);
+  const fmt=(v,k=4)=>v===0?'0':(Math.abs(v)<10**(-k)||Math.abs(v)>=10000?v.toExponential(2):String(+v.toFixed(k))).replace('.',',').replaceAll('-','−');
+  const bracket=x=>x<0?'('+fmt(x)+')':fmt(x);
+  let xs=[],t=3;
+  function plot(id,data,paint){
+    const W=Math.max(254,Math.round($(id).clientWidth)),H=W<425?118:134;
+    const dx=(W-4)/xs.length, bw=Math.min(48,dx*.66);
+    const scale=Math.max(...data.map(x=>Math.abs(x)))||1;
+    const mixed=data.some(v=>v<0);
+    const y0=mixed?(H-16)/2:H-25, amp=mixed?(H-58)/2:H-49;
+    const width=Math.max(1,bw);
+    let shapes='<path d="M1 '+y0+'H'+(W-1)+'" stroke="var(--muted)" stroke-opacity=".68"/>';
+    for(let i=0;i<xs.length;i++){
+      const v=data[i],x=2+dx*(i+.5);
+      const ink=i>=t?'var(--muted)':i===t-1?'var(--clay)':'var(--ink)';
+      shapes+='<text x="'+x+'" y="'+(H-5)+'" text-anchor="middle" fill="'+ink+'" font-size="'+(dx<18?9:11)+'">'+(i+1)+'</text>';
+      if(i>=t)continue;
+      const y=y0-v*amp/scale;
+      const label=fmt(v,3);
+      shapes+='<rect x="'+(x-width/2)+'" y="'+Math.min(y,y0)+'" rx="2" width="'+width+'" height="'+Math.max(.7,Math.abs(y-y0))+'" fill="'+paint+'" opacity="'+(i===t-1?1:.76)+'"><title>'+ (i+1)+' · '+fmt(v,7)+'</title></rect>';
+      if(label.length*6.8+6<dx)shapes+='<text x="'+x+'" y="'+(y+(v<0?14:-6))+'" font-size="11" text-anchor="middle" fill="var(--ink)">'+label+'</text>';
+    }
+    $(id).setAttribute('viewBox','0 0 '+W+' '+H);
+    $(id).innerHTML=shapes;
+    $(id==='states'?'sScale':'gScale').textContent='Шкала до '+fmt(scale);
+  }
+  function draw(){
+    const a=+$('a').value, w=+$('w').value, nonlinear=$('act').value==='tanh';
+    $('av').textContent=fmt(a);$('wv').textContent=fmt(w);
+    if(!xs.length)return;
+    $('pos').value=t;
+    $('position').textContent='Шаг '+t+' из '+xs.length;
+    $('prev').disabled=t<=1;$('next').disabled=$('all').disabled=t>=xs.length;
+    const H=[0],D=[],G=[];
+    for(let i=0;i<t;i++){
+      const z=w*xs[i]+a*H[i],h=nonlinear?Math.tanh(z):z;
+      H.push(h);
+      D.push(nonlinear?1-h*h:1);
+    }
+    let grad=1;
+    for(let i=t-1;i>=0;i--){
+      G[i]=grad*w*D[i];grad*=a*D[i];
+    }
+    $('calc').textContent='h'+String(t).split('').map(v=>'₀₁₂₃₄₅₆₇₈₉'[+v]).join('')+' ≈ '+(nonlinear?'tanh(':'')+fmt(w)+' × '+bracket(xs[t-1])+(a<0?' − ':' + ')+fmt(Math.abs(a))+' × '+bracket(H[t-1])+(nonlinear?')':'')+' ≈ '+fmt(H[t],6);
+    plot('states',H.slice(1),'var(--teal)');
+    plot('grads',G,'var(--clay)');
+    $('first').textContent=fmt(G[0],7);
+    $('values').innerHTML=G.map((v,i)=>'<tr><td>'+(i+1)+'</td><td>'+fmt(xs[i])+'</td><td>'+fmt(H[i+1],6)+'</td><td>'+fmt(v,6)+'</td></tr>').join('');
+  }
+  function read(){
+    const s=$('xs').value.trim().replaceAll('−','-'),tokens=s?s.split(/\s+/):[];
+    const valid=tokens.length>0&&tokens.length<=24&&tokens.every(v=>/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(v)&&Math.abs(+v)<=10);
+    $('error').textContent=valid?'':'Введите от 1 до 24 чисел в пределах от −10 до 10. Например, 1 0.5 −1.';
+    $('run').hidden=$('flip').disabled=!valid;
+    xs=valid?tokens.map(Number):[];
+    if(valid){t=xs.length;$('pos').max=t;draw()}
+  }
+  function change(v){t=Math.max(1,Math.min(xs.length,v));draw()}
+  for(const name of ['a','w','act'])$(name).oninput=draw;
+  $('pos').oninput=e=>change(+e.target.value);
+  $('prev').onclick=()=>change(t-1);
+  $('next').onclick=()=>change(t+1);
+  $('all').onclick=()=>change(xs.length);
+  $('xs').oninput=read;
+  $('pulse').onclick=()=>{$('xs').value='1'+' 0'.repeat(11);read()};
+  $('ones').onclick=()=>{$('xs').value=Array(12).fill(1).join(' ');read()};
+  $('flip').onclick=()=>{$('xs').value=xs.slice().reverse().join(' ');read()};
+  $('reset').onclick=()=>{
+    for(const id of ['xs','w','a'])$(id).value=$(id).defaultValue;
+    $('act').selectedIndex=0;
+    document.querySelector('details').open=false;
+    read();
+  };
+  read();
+  window.addEventListener('resize',draw);
+})();
+</script>

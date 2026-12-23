@@ -1,0 +1,172 @@
+<div class="row">
+  <label for="meaning">В каких фразах встречается «кран»?</label>
+  <select id="meaning">
+    <option value="water">В ванной</option>
+    <option value="build">На стройке</option>
+    <option value="mix">В обоих значениях</option>
+  </select>
+</div>
+<details class="gap" id="dataset">
+  <summary>Обучающий корпус · 24 пары</summary>
+  <div id="examples" class="gap"></div>
+  <p class="small">Каждое существительное встречается четыре раза. Контекстом служит следующий глагол. При смене корпуса обучение начинается с тех же весов.</p>
+</details>
+<div class="row section">
+  <div class="actions">
+    <button id="play" class="primary" type="button">Обучать</button>
+    <button id="step" type="button">+1 шаг</button>
+    <button id="jump" type="button">+50</button>
+  </div>
+  <div class="stat teal" id="n"></div>
+</div>
+<div class="labview gap">
+  <div>
+    <div class="row"><h2>Входные векторы</h2><span class="small">Две координаты</span></div>
+    <svg id="map" viewBox="0 0 360 314" role="img" aria-label="Двумерные эмбеддинги шести существительных и траектории их обучения"></svg>
+    <label for="epoch" class="row"><span>Шаг обучения</span><span>0 — 400</span></label>
+    <input id="epoch" type="range" min="0" max="400" value="0" />
+  </div>
+  <section class="box">
+    <h2>Средняя потеря</h2>
+    <div class="stat" id="loss"></div>
+    <svg id="trend" viewBox="0 0 210 57" role="img" aria-label="История средней кросс-энтропии"></svg>
+    <div class="section">
+      <label for="focus">Следующее слово после</label>
+      <select id="focus" class="gap"></select>
+      <div id="probs" class="gap"></div>
+    </div>
+  </section>
+</div>
+<section class="section">
+  <div class="row"><h2>Косинусная близость</h2><div id="location" class="small mono"></div></div>
+  <div id="near" class="actions gap"></div>
+</section>
+<p class="small">Более яркая точка соответствует выбранному слову. Линии показывают путь от начальных координат. Меняйте шаг ползунком и сравнивайте вероятности с частотами в корпусе.</p>
+<style is:inline>
+ .labview{display:grid;grid-template-columns: minmax(0,1.58fr) minmax(208px,1fr);gap:14px}
+ .labview>*{min-width:0}
+ #examples{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:13px}
+ summary{color:var(--teal);cursor:pointer;font-size:14px}
+ #focus{width:100%;margin-top:4px}
+ .prob{display:grid;grid-template-columns:1fr 50px;column-gap:4px;font-size:13px;line-height:1.55;margin-bottom:6px}
+ .prob b{text-align:right;font-size:12px}
+ .prob i{grid-column:span 2;height:4px;background:var(--line);border-radius:4px}
+ .prob em{background:var(--teal);border-radius:4px;height:4px;display:block}
+ #trend{margin-top:7px}
+ #near span{border-radius:6px;background:var(--bg);padding:4px 8px;font-size:13px}
+ #near span:first-child{background:var(--tint);color:var(--teal);font-weight:600}
+ @media(max-width:565px){.labview,#examples{grid-template-columns:1fr}
+ #trend{max-width:180px}#probs{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}}
+ @media(max-width:390px){#probs{grid-template-columns:1fr}}
+</style>
+<script is:inline>
+(() => {
+  const $=id=>document.getElementById(id);
+  const words=['кран','смеситель','лебёдка','подъёмник','поезд','автобус'];
+  const ctx=['капает','протекает','поднимает','опускает','прибывает','отправляется'];
+  const dot=(x,y)=>x[0]*y[0]+x[1]*y[1],norm=x=>Math.hypot(...x);
+  const logits=(x,U)=>U.map(u=>dot(x,u));
+  function softmax(v){
+    const m=Math.max(...v),e=v.map(z=>Math.exp(z-m)),s=e.reduce((a,b)=>a+b);
+    return e.map(x=>x/s);
+  }
+  const fmt=(v,k=2)=>(Math.abs(v)<.5*10**(-k)?0:v).toFixed(k).replace('.',',').replace('-','−');
+  let counts,history,n,clock;
+  words.forEach((s,i)=>$('focus').add(new Option(s,i)));
+  function start(){
+    pause();
+    const mode=$('meaning').value;
+    counts=[0,0,1,1,2,2].map(c=>ctx.map((_,j)=>Math.floor(j/2)===c?2:0));
+    if(mode==='build')counts[0]=[0,0,2,2,0,0];
+    if(mode==='mix')counts[0]=[1,1,1,1,0,0];
+    $('examples').replaceChildren(...words.map((w,i)=>{
+      const line=document.createElement('div'),b=document.createElement('strong');
+      b.textContent=w+' ';line.append(b,counts[i].map((c,j)=>c?ctx[j]+' ×'+c:'').filter(Boolean).join(', '));
+      return line;
+    }));
+    // All coordinates are trainable. The same initialization is used for each corpus.
+    let seed=73;
+    const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296-.5};
+    let E=words.map(()=>[random(),random()]),U=ctx.map(()=>[random(),random()]);
+    history=[];
+    for(let epoch=0;epoch<=400;epoch++){
+      const P=E.map(v=>softmax(logits(v,U)));
+      let loss=0;
+      const dE=E.map(()=>[0,0]),dU=U.map(()=>[0,0]);
+      for(let i=0;i<6;i++) for(let j=0;j<6;j++){
+        loss-=counts[i][j]*Math.log(P[i][j])/24;
+        const g=(4*P[i][j]-counts[i][j])/24;
+        for(let k=0;k<2;k++){
+          dE[i][k]+=g*U[j][k];
+          dU[j][k]+=g*E[i][k];
+        }
+      }
+      history.push({E,P,loss});
+      const update=(A,G)=>A.map((v,i)=>v.map((x,k)=>x-1.6*G[i][k]));
+      E=update(E,dE);U=update(U,dU);
+    }
+    n=0;draw();
+  }
+  function plane(f){
+    const xy=v=>[180+v[0]*34,157-v[1]*34];
+    const point=i=>xy(history[n].E[i]);
+    let svg='';
+    for(let j=-4;j<=4;j++){
+      const x=180+j*34,y=157-j*34;
+      svg+='<path d="M'+x+' 16V298 M38 '+y+'H322" fill="none" stroke="'+(j?'var(--line)':'var(--muted)')+'" stroke-opacity="'+(j?.56:.78)+'"/>';
+      if(j%2===0 && j!==0)svg+='<g font-size="10" fill="var(--muted)" text-anchor="middle"><text x="'+x+'" y="312">'+j+'</text><text x="29" y="'+(y+3)+'">'+j+'</text></g>';
+    }
+    const color=i=>i===f?'var(--clay)':'var(--teal)';
+    const coords=words.map((w,i)=>{const [x,y]=point(i);return {w,i,x,y,side:x>=180?1:-1}});
+    for(const {i} of coords){
+      const ps=history.slice(0,n+1).filter((_,j)=>j<60||j%5===0||j===n).map(h=>xy(h.E[i]).map(x=>x.toFixed(2)).join(',')).join(' ');
+      svg+='<polyline fill="none" stroke="'+color(i)+'" opacity=".48" stroke-width="1.5" points="'+ps+'"/>';
+    }
+    for(const side of [-1,1]){
+      const group=coords.filter(p=>p.side===side).sort((a,b)=>a.y-b.y);
+      let top=12;
+      for(const p of group){p.ty=Math.max(top,p.y);top=p.ty+23}
+      let bottom=293;
+      for(const p of group.reverse()){p.ty=Math.min(bottom,p.ty);bottom=p.ty-23}
+      for(const {i,x,y,ty,w} of group){
+        const tx=side===1?356:4,anchor=side===1?'end':'start';
+        svg+='<path d="M'+x+' '+y+'L'+(tx-side*74)+' '+ty+'" fill="none" stroke="'+color(i)+'" stroke-opacity=".6"/>';
+        svg+='<text x="'+tx+'" y="'+(ty+4)+'" text-anchor="'+anchor+'" font-weight="'+(i===f?750:550)+'" font-size="12" stroke="var(--paper)" stroke-width="4" paint-order="stroke" fill="'+(i===f?color(i):'var(--ink)')+'">'+w+'</text>';
+      }
+    }
+    for(const {x,y,i} of coords.sort((a,b)=>(a.i===f)-(b.i===f))){
+      svg+='<circle cx="'+x+'" cy="'+y+'" r="'+(i===f?5.8:4.2)+'" fill="'+color(i)+'" stroke="var(--paper)" stroke-width="1.4"/>';
+    }
+    $('map').innerHTML=svg;
+  }
+  function draw(){
+    const f=Number($('focus').value),{E,P,loss}=history[n],v=E[f];
+    $('epoch').value=n;$('n').textContent='Шаг '+n;
+    $('step').disabled=$('jump').disabled=n===400;
+    $('loss').textContent=fmt(loss,4);
+    $('location').textContent=words[f]+' ('+v.map(x=>fmt(x)).join('  ·  ')+')';
+    plane(f);
+    const line=history.slice(0,n+1).map(({loss},i)=>(3+204*i/400)+','+(52-47*(loss-.6)/1.4)).join(' ');
+    $('trend').innerHTML='<path d="M3 52H207" stroke="var(--line)"/><polyline fill="none" stroke="var(--clay)" stroke-width="2.2" points="'+line+'"/><circle fill="var(--clay)" cx="'+(3+204*n/400)+'" cy="'+(52-47*(loss-.6)/1.4)+'" r="2.7"/>';
+    $('probs').innerHTML=ctx.map((s,j)=>'<div class="prob"><span>'+s+'</span><b>'+fmt(P[f][j]*100,1)+' %</b><i><em style="width:'+100*P[f][j]+'%"></em></i></div>').join('');
+    const neighbors=words.map((w,i)=>[w,dot(E[i],v)/(norm(E[i])*norm(v))]).filter((_,i)=>i!==f).sort((a,b)=>b[1]-a[1]);
+    $('near').innerHTML=neighbors.map(([w,s])=>'<span>'+w+' '+fmt(s,3)+'</span>').join('');
+  }
+  function pause(){clearInterval(clock);clock=null;$('play').textContent='Обучать'}
+  function move(k){n=Math.min(400,k);if(n===400)pause();draw()}
+  $('play').onclick=()=>{
+    if(clock)return pause();
+    if(n===400)move(0);
+    $('play').textContent='Пауза';
+    clock=setInterval(()=>move(n+1),65);
+  };
+  $('jump').onclick=()=>{pause();move(n+50)};
+  $('step').onclick=()=>{pause();move(n+1)};
+  $('epoch').oninput=e=>{pause();move(+e.target.value)};
+  $('meaning').onchange=start;
+  $('focus').onchange=draw;
+  $('reset').onclick=()=>{$('meaning').selectedIndex=0;$('focus').selectedIndex=0;$('dataset').open=false;start()};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+  start();
+})();
+</script>

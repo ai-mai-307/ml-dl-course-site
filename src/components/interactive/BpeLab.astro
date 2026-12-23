@@ -1,0 +1,161 @@
+<label>Обучающий корпус
+  <textarea id="corpus" rows="2" maxlength="400" spellcheck="false">насос насос насосы насосная набор народ мотор</textarea>
+</label>
+<p class="small">Пробел разделяет слова. Регистр игнорируем. При равной частоте выбираем пару, которая встретилась раньше. Изменение корпуса начинает обучение заново.</p>
+<div class="row gap">
+  <div class="actions">
+    <button id="prev" type="button">Назад</button>
+    <button id="next" type="button" class="primary">Объединить пару</button>
+    <button id="finish" type="button">До конца</button>
+  </div>
+  <div class="stat teal" id="step" aria-live="polite"></div>
+</div>
+<section class="box gap">
+  <div class="row"><h2>Разбиение корпуса</h2><h2 id="count"></h2></div>
+  <div id="pieces" class="tokens"></div>
+</section>
+<div class="grid gap">
+  <section>
+    <h2>Частые пары</h2>
+    <div id="pairs"></div>
+  </section>
+  <section>
+    <h2>Следующее правило</h2>
+    <div class="stat mono teal flow" id="candidate"></div>
+    <p id="reason" class="small"></p>
+    <details>
+      <summary id="vsize"></summary>
+      <div id="vocab" class="tokens gap"></div>
+    </details>
+  </section>
+</div>
+<section class="section">
+  <h2>Выученные правила по порядку</h2>
+  <div id="rules" class="tokens flow"></div>
+</section>
+<section class="section">
+  <label>Строка для проверки
+    <input id="test" type="text" maxlength="140" spellcheck="false" value="насосом насосы" />
+  </label>
+  <div id="encoded" class="tokens gap"></div>
+  <p id="caption" class="small" aria-live="polite"></p>
+</section>
+<style is:inline>
+  .pair{display:grid;grid-template-columns:minmax(62px,auto) 1fr 30px;align-items:center;gap:8px;font-size:13px;margin:5px 0}
+  .pair .mono{max-width:145px;overflow-wrap:anywhere}
+  .pair span:last-child{text-align:right}
+  .meter{height:6px;border-radius:4px;background:var(--line)}
+  .meter i{height:100%;display:block;border-radius:4px;background:var(--accent)}
+  .pair:first-child{color:var(--teal);font-weight:bold}
+  .pair:first-child .meter i{background:var(--teal)}
+  summary{cursor:pointer;color:var(--teal);font-size:14px}
+  .word .pill,.tokens .pill{overflow-wrap:anywhere;white-space:normal;max-width:100%}
+  #pieces,#rules,#vocab,#encoded{max-height:180px;overflow:auto}
+</style>
+<script is:inline>
+(() => {
+  const $ = id=>document.getElementById(id);
+  const split = text => text.normalize('NFC').toLowerCase().split(/\s+/u).filter(Boolean).map(s=>Array.from(s));
+  const size = words=>words.reduce((n,w)=>n+w.length,0);
+  const list = (tag,cls,s='')=>{
+    const el=document.createElement(tag); el.className=cls; el.textContent=s; return el;
+  };
+  function ranked(words){
+    const freq=new Map();
+    for(const word of words){
+      for(let j=1;j<word.length;j++){
+        const a=word[j-1], b=word[j], key=JSON.stringify([a,b]);
+        if(!freq.has(key))freq.set(key,{a,b,n:0});
+        freq.get(key).n++;
+      }
+    }
+    return [...freq.values()].sort((p,q)=>q.n-p.n);
+  }
+  function merge(words,{a,b}){
+    return words.map(w=>{
+      const v=[];
+      for(let j=0;j<w.length;j++){
+        if(w[j]===a && w[j+1]===b){v.push(a+b);j++}
+        else v.push(w[j]);
+      }
+      return v;
+    });
+  }
+  let history=[],alphabet,offset=0;
+  function showWords(el,words,rule=null){
+    el.replaceChildren();
+    for(const w of words){
+      const group=list('span','word');
+      let mark=-1;
+      w.forEach((s,j)=>{
+        if(rule && j>mark && s===rule.a && w[j+1]===rule.b)mark=j+1;
+        const unknown=!alphabet.has(s)&&Array.from(s).some(c=>!alphabet.has(c));
+        const tok=list('span','pill'+(unknown?' bad':j<=mark?' hot':''),s);
+        if(unknown)tok.title='В алфавите нет этого символа';
+        group.append(tok);
+      });
+      el.append(group);
+    }
+    if(!words.length)el.textContent='Введите хотя бы одно слово.';
+  }
+  function encode(){
+    let test=split($('test').value);
+    const unseen=new Set(test.flat().filter(c=>!alphabet.has(c)));
+    for(let i=0;i<offset;i++)test=merge(test,history[i].top[0]);
+    showWords($('encoded'),test);
+    $('caption').textContent=unseen.size?'За пределами алфавита остались '+[...unseen].join(', ')+'. Показываем эти символы отдельно.':test.length?'Токенов в строке — '+size(test)+'. Частоты в этой строке на выбор правил не влияют.':'';
+  }
+  function draw(){
+    const {words,top}=history[offset],first=top[0],vocab=new Set(alphabet);
+    $('step').textContent='Шаг '+offset;
+    $('prev').disabled=offset===0;
+    $('finish').disabled=$('next').disabled=!first;
+    $('count').textContent='Токенов '+size(words)+' из '+size(history[0].words);
+    showWords($('pieces'),words,first);
+    $('pairs').replaceChildren();
+    for(const {a,b,n} of top){
+      const row=list('div','pair'),bar=list('div','meter'),inner=list('i','');
+      inner.style.width=(100*n/first.n)+'%';bar.append(inner);
+      row.append(list('span','mono',a+' · '+b),bar,list('span','',n));
+      $('pairs').append(row);
+    }
+    $('candidate').textContent=first?first.a+' + '+first.b+' → '+first.a+first.b:words.length?'Слияния закончены':'Корпус пуст';
+    $('reason').textContent=first?'Вхождений пары — '+first.n+'. Непересекающихся замен — '+(size(words)-size(merge(words,first)))+'.':words.length?'Каждое слово стало одним токеном.':'Добавьте слова в поле выше.';
+    $('rules').replaceChildren();
+    if(!offset)$('rules').append(list('span','small','Начинаем с отдельных символов.'));
+    for(let i=0;i<offset;i++){
+      const {a,b}=history[i].top[0];
+      vocab.add(a+b);
+      $('rules').append(list('span','pill'+(i===offset-1?' hot':''),(i+1)+'. '+a+' + '+b+' → '+(a+b)));
+    }
+    $('rules').scrollTop=$('rules').scrollHeight;
+    $('vsize').textContent='Словарь · '+vocab.size;
+    $('vocab').replaceChildren(...Array.from(vocab,s=>list('span','pill',s)));
+    encode();
+  }
+  function start(){
+    const words=split($('corpus').value);
+    alphabet=new Set(words.flat());
+    history=[{words,top:ranked(words).slice(0,4)}];offset=0;draw();
+  }
+  function step(){
+    const {words,top}=history[offset];
+    if(!top.length)return false;
+    if(!history[offset+1]){
+      const next=merge(words,top[0]);
+      history.push({words:next,top:ranked(next).slice(0,4)});
+    }
+    offset++;return true;
+  }
+  $('corpus').oninput=start;
+  $('test').oninput=encode;
+  $('prev').onclick=()=>{offset=Math.max(0,offset-1);draw()};
+  $('next').onclick=()=>{step();draw()};
+  $('finish').onclick=()=>{while(step()){} draw()};
+  $('reset').onclick=()=>{
+    for(const id of ['corpus','test'])$(id).value=$(id).defaultValue;
+    $('vsize').parentElement.open=false;start();
+  };
+  start();
+})();
+</script>

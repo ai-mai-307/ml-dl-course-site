@@ -13,5 +13,6 @@ sorting-spec: |
   /folders audio
   /folders sequences-and-text
   /folders large-language-models
+  /folders modern-llms
 ---
 

@@ -96,7 +96,7 @@ modules:
   - title: Обработка текста с помощью нейронных сетей
     description: >-
           Представление текстов в виде векторов-эмбеддингов.
-          Рекуррентные нейронные сети. Модели seq2seq. Механизм внимания и трансформер.
+          Рекуррентные нейронные сети. Модели seq2seq.
 
     resources:
       - type: doc
@@ -113,3 +113,17 @@ modules:
         role: assignment
         doc: courses/deep-learning/2026-fall/assignments/hw-04
         label: Домашнее задание №4
+
+  - title: Механизм внимания, трансформеры и языковые модели
+    resources:
+      - type: doc
+        role: theory
+        doc: textbook/dl/large-language-models
+        label: Конспект
+
+  - title: Современные большие языковые модели
+    resources:
+      - type: doc
+        role: theory
+        doc: textbook/dl/modern-llms
+        label: Конспект

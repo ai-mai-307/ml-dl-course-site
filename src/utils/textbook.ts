@@ -19,6 +19,7 @@ export const textbookGroups = [
       { id: 'textbook/dl/audio', label: 'Обработка аудио' },
       { id: 'textbook/dl/sequences-and-text', label: 'Последовательности и текст' },
       { id: 'textbook/dl/large-language-models', label: 'Трансформеры / большие языковые модели' },
+      { id: 'textbook/dl/modern-llms', label: 'Современные большие языковые модели' },
     ],
   },
 ] as const;

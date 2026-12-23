@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Как вычисляется внимание · Трансформеры</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--bg:#fcf9f3;--soft:#f2ece2;--ink:#302a23;--line:#dbd1c3;--small:#6d5f52;--accent:#8e4022;--teal:#086669;--mint:#dfefeb;--peach:#f6e1d3;--paper:#fffefa}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#252220;--soft:#342f2b;--ink:#f6eee6;--line:#594f45;--small:#d3c4b4;--accent:#ffad83;--teal:#87ddd6;--mint:#203e39;--peach:#513628;--paper:#201e1c}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#252220;--soft:#342f2b;--ink:#f6eee6;--line:#594f45;--small:#d3c4b4;--accent:#ffad83;--teal:#87ddd6;--mint:#203e39;--peach:#513628;--paper:#201e1c}
+body{margin:0;font:15px/1.42 system-ui,sans-serif;color:var(--ink);background:var(--paper);font-variant-numeric:tabular-nums}
+main{width:100%;margin:auto;border-radius:14px;max-width:820px;padding:20px;background:var(--bg);border:1px solid var(--line);overflow-wrap:anywhere}
+body.solo{padding:clamp(5px,3vw,48px) 6px}
+header,.row,.spread{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,.spread{justify-content:space-between}
+header{margin-bottom:13px}
+h1{font:600 clamp(21px,4vw,27px)/1.14 Georgia,serif;margin:3px 0}
+h2{font-size:15px;font-weight:650;margin:12px 0 6px}
+small,.small{font-size:13px;color:var(--small)}
+legend,.tag{font-size:12px;letter-spacing:.07em;color:var(--accent);font-weight:700;text-transform:uppercase}
+p{margin:9px 0}
+button,select,input{font:inherit;color:inherit;max-width:100%;accent-color:var(--teal)}
+button,select,input[type=number]{background:var(--paper);border:1px solid var(--line);border-radius:7px;padding:7px 10px;min-height:34px}
+select{max-width:100%}button,label,select{cursor:pointer}
+input[type=checkbox]{vertical-align:middle;width:17px;height:17px}
+input[type=range]{width:100%;margin:4px 0}
+button:hover:enabled{border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.48;cursor:default}
+.primary,button[aria-pressed=true]{background:var(--teal);color:var(--paper);border-color:var(--teal)}
+.panel{border-radius:10px;padding:12px 14px;background:var(--soft);margin-top:12px}
+.answer{color:var(--teal);background:var(--mint);padding:11px 14px;border-radius:10px;margin-top:12px}
+.val{font-weight:650;color:var(--teal)}
+table{width:100%;table-layout:fixed;border-spacing:3px;font-size:14px;text-align:center}
+th{font-weight:500;font-size:13px;color:var(--small)}
+td{background:var(--paper);padding:5px 2px;border-radius:5px}
+.bar{display:block;height:6px;border-radius:6px;background:var(--teal);margin:4px 0 0}
+.mono,output{font-family:ui-monospace,Consolas,monospace}
+@media(max-width:540px){main{padding:12px}body{font-size:14px}table{font-size:13px;border-spacing:2px}th{font-size:12px}button,select{padding:6px 8px}header{margin-bottom:9px}.row{gap:5px}.answer,.panel{padding:9px}.tag{font-size:11px}}
+@media(max-width:359px){main{padding:8px}table{font-size:12px}}
+.matrices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+.mat .mrow{display:grid;grid-template-columns:16px 1fr 1fr;align-items:center;gap:4px;margin:4px 0;font-size:13px}
+.mat input{border-radius:5px;padding:4px 3px;text-align:center;min-width:0;width:100%;font-size:16px}
+.mat .mrow.chosen input{background:var(--peach);border-color:var(--accent)}
+#steps th:first-child{width:28%;text-align:left}
+#steps td{padding:7px 2px}
+@media(max-width:525px){.matrices{gap:7px}.mat .mrow{grid-template-columns:1fr 1fr}.mat i{display:none}.mat input{appearance:textfield}.mat input::-webkit-inner-spin-button{appearance:none}.mat{font-size:12px}.mat b{display:block}#steps th:first-child{width:24%}}
+
+</style></head>
+<body><main>
+<header><div><div class="tag">Опыт 01 &nbsp; / &nbsp; Трансформеры</div><h1>Как вычисляется внимание</h1></div><button id="reset">Сбросить</button></header>
+
+<div class="spread"><div class="row" id="query">Запрос <button>q₁</button><button>q₂</button><button>q₃</button></div><label><input id="scale" type="checkbox" checked> Делить на √2</label></div>
+<div class="matrices" id="mat"></div>
+<div class="small">Изменяйте числа от −9 до 9. Выделенная строка задаёт запрос.</div>
+<h2>Сопоставление с тремя ключами</h2>
+<table id="steps"></table>
+<div class="answer" aria-live="polite" id="answer"></div>
+<details><summary style="cursor:pointer;margin-top:10px">Все строки A и O</summary><table id="full"></table></details>
+
+<noscript>Для изменения параметров включите JavaScript. Статический пример разобран в тексте главы.</noscript>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), num=(x,d=3)=>Number(x).toFixed(d).replace('.',','), sum=a=>a.reduce((x,y)=>x+y,0),dot=(a,b)=>sum(a.map((x,i)=>x*b[i]));
+function softmax(a){const m=Math.max(...a),e=a.map(x=>Math.exp(x-m)),s=sum(e);return e.map(x=>x/s)}
+const mix=(w,V)=>V[0].map((_,i)=>sum(w.map((x,j)=>x*V[j][i])));
+const pair=v=>'('+v.map(x=>num(x)).join(' ; ')+')';
+if(window===parent)document.body.classList.add('solo');
+else try{
+ const root=parent.document.documentElement;
+ const update=()=>{if(root.dataset.theme)document.documentElement.dataset.theme=root.dataset.theme};
+ update();new MutationObserver(update).observe(root,{attributes:true,attributeFilter:['data-theme']});
+ const frame=window.frameElement;
+ if (frame) {
+   const content = document.querySelector('main');
+   new ResizeObserver(() => requestAnimationFrame(() => {
+     const height = Math.ceil(content.getBoundingClientRect().height + 3) + 'px';
+     if (frame.style.height !== height) frame.style.height = height;
+   })).observe(content);
+ }
+}catch{}
+
+let selected=2;
+const sub=['₁','₂','₃'],templates=[[[1,0],[0,1],[1,1]],[[1,0],[1,1],[-1,1]],[[2,0],[0,4],[1,1]]];
+const qButtons=Array.from($('query').querySelectorAll('button'));
+$('mat').innerHTML=templates.map((m,i)=>`<div class="mat"><b>${['Q · Запросы','K · Ключи','V · Значения'][i]}</b>${m.map((r,j)=>`<div class="mrow"><i>${j+1}</i>${r.map((v,k)=>`<input aria-label="${'QKV'[i]}, строка ${j+1}, столбец ${k+1}" type="number" step="any" min="-9" max="9" value="${v}">`).join('')}</div>`).join('')}</div>`).join('');
+const fields=Array.from(document.querySelectorAll('.mat input'));
+function render(){
+ const raw=fields.map(f=>Math.min(9,Math.max(-9,Number(f.value)||0)));
+ const [Q,K,V]=templates.map((m,i)=>m.map((r,j)=>r.map((_,k)=>raw[i*6+j*2+k])));
+ qButtons.forEach((b,j)=>b.setAttribute('aria-pressed',j===selected));
+ document.querySelectorAll('.mat:first-child .mrow').forEach((el,j)=>el.classList.toggle('chosen',j===selected));
+ const S=Q.map(q=>K.map(k=>dot(q,k))), scaled=S.map(r=>r.map(x=>x/($('scale').checked?Math.SQRT2:1))),A=scaled.map(softmax),O=A.map(a=>mix(a,V)),a=A[selected];
+ const tr=(t,r)=>`<tr><th>${t}</th>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`;
+ $('steps').innerHTML=tr('Ключ',['k₁','k₂','k₃'])+tr('q · k',S[selected].map(x=>num(x,2)))+tr('В softmax',scaled[selected].map(x=>num(x)))+tr('Вес α',a.map(x=>`<b class="val">${num(x,4)}</b><span class="bar" style="width:${100*x}%"></span>`));
+ $('answer').innerHTML=`<b>o${sub[selected]} = ${pair(O[selected])}</b> <span> · сумма весов ${num(sum(a),2)}</span><br>${[0,1].map(k=>`<div>${a.map((p,j)=>num(p,3)+' × '+(V[j][k]<0?'('+V[j][k]+')':V[j][k])).join(' + ')} ≈ <b>${num(O[selected][k],4)}</b></div>`).join('')}`;
+ $('full').innerHTML=tr('Запрос',['α₁','α₂','α₃','O[:,1]','O[:,2]'])+A.map((r,i)=>tr('q'+sub[i],[...r,...O[i]].map(x=>num(x)))).join('');
+}
+fields.forEach(f=>{f.oninput=render;f.onchange=()=>{f.value=Math.min(9,Math.max(-9,Number(f.value)||0));render()}});
+qButtons.forEach((b,i)=>b.onclick=()=>{selected=i;render()});
+$('scale').onchange=render;
+$('reset').onclick=()=>{selected=2;fields.forEach(f=>f.value=f.defaultValue);$('scale').checked=true;render()};
+render();
+
+</script></body></html>
